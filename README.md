@@ -19,7 +19,11 @@ Evolución del **Sistema de Selección Docente y Convocatorias (SSDC)** de la Un
 ## Estructura del repositorio
 
 ```
+/docker-compose.yml  orquestación de los servicios
 /src/                servicios del esqueleto
+/src/identidad/      servicio de identidad (en preparación)
+/gateway/            API Gateway (en preparación)
+/api/                contrato openapi.yaml (en preparación)
 /docs/               documento LaTeX (.tex, .bib), figuras y PDF compilado
 /docs/adr/           registros de decisiones de arquitectura (ADR)
 /docs/diagramas/     diagramas editables (.drawio)
@@ -28,22 +32,16 @@ BITACORA.md          registro de las sesiones de trabajo
 README.md            este archivo
 ```
 
-## Cómo compilar el documento
-
-- **Compilador:** pdfLaTeX con biblatex y biber (TeX Live o MiKTeX; paquetes: biblatex, csquotes, babel, tabularx, booktabs, graphicx).
-- **Archivo principal:** `docs/main.tex`
-- **Orden de comandos**, desde la carpeta `docs/`:
-
-```
-pdflatex main.tex
-biber main
-pdflatex main.tex
-pdflatex main.tex
-```
-
 ## Cómo ejecutar el esqueleto
 
-Requisito: Docker Desktop abierto. Desde la carpeta `src/`:
+Requisito: Docker Desktop abierto. Para obtener el código:
+
+```
+git clone https://github.com/Johnst2000/pfc-ssdc-distribuido.git
+cd pfc-ssdc-distribuido
+```
+
+Desde la raíz del repositorio:
 
 ```
 docker compose up --build
