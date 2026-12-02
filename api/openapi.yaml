@@ -1,0 +1,557 @@
+openapi: 3.0.3
+info:
+  title: API del SSDC distribuido
+  version: 2.0.0
+  description: |
+    Contrato de la API que el gateway expone al cliente. Cada operación lleva `x-estado`:
+    `implementado` (existe en la prueba de concepto de E2) o `planeado` (diseño para E3).
+    Las operaciones planeadas empiezan su descripción con "No implementado en la prueba de
+    concepto de E2" y, mientras el servicio no exista, el gateway responde 503
+    `servicio-no-disponible`.
+
+    Convenciones (detalle en `docs/contrato-integracion.md`):
+    - Errores en `application/problem+json` (RFC 9457).
+    - Fechas y horas en ISO 8601, UTC, con sufijo `Z`.
+    - Paginación con `page` (desde 1) y `size` (por defecto 10, máximo 50).
+    - Autenticación con JWT RS256 en `Authorization: Bearer <token>`. El rol permitido
+      de cada operación se indica en `x-roles`.
+    - `GET /api/v1/auth/public-key` es interna (solo la consulta el gateway) y no aparece aquí.
+servers:
+  - url: http://localhost:8000
+    description: Gateway (único punto de entrada)
+tags:
+  - name: Autenticación
+  - name: Convocatorias
+  - name: Notificaciones
+  - name: Salud
+paths:
+  /health:
+    get:
+      tags: [Salud]
+      summary: Estado del gateway
+      operationId: saludGateway
+      x-estado: implementado
+      security: []
+      responses:
+        '200':
+          description: El gateway está arriba
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Salud'
+              example:
+                servicio: gateway
+                estado: ok
+  /api/v1/auth/login:
+    post:
+      tags: [Autenticación]
+      summary: Iniciar sesión
+      description: Devuelve un token de acceso (15 min) y un refresh token (7 días).
+      operationId: login
+      x-estado: implementado
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              usuario: admin
+              clave: cambiar-esta-clave
+      responses:
+        '200':
+          description: Credenciales correctas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          description: Credenciales incorrectas (`/errores/credenciales-invalidas`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/credenciales-invalidas
+                title: Credenciales inválidas
+                status: 401
+                detail: Usuario o clave incorrectos.
+                instance: /api/v1/auth/login
+        '422':
+          $ref: '#/components/responses/Validacion'
+        '429':
+          $ref: '#/components/responses/LimiteSuperado'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /api/v1/auth/refresh:
+    post:
+      tags: [Autenticación]
+      summary: Renovar el token de acceso
+      description: |
+        Canjea un refresh token por un par nuevo. El refresh usado queda revocado
+        (rotación), de modo que no puede reutilizarse.
+      operationId: refrescarToken
+      x-estado: implementado
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: Par de tokens nuevo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          description: Refresh vencido, revocado o desconocido (`/errores/refresh-invalido`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/refresh-invalido
+                title: Refresh inválido
+                status: 401
+                detail: El refresh token está vencido, revocado o no existe.
+                instance: /api/v1/auth/refresh
+        '422':
+          $ref: '#/components/responses/Validacion'
+        '429':
+          $ref: '#/components/responses/LimiteSuperado'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /api/v1/convocatorias:
+    get:
+      tags: [Convocatorias]
+      summary: Listar convocatorias
+      operationId: listarConvocatorias
+      x-estado: implementado
+      x-roles: [ADMINISTRADOR, REVISOR, EVALUADOR, POSTULANTE]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Página de convocatorias
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaConvocatorias'
+              example:
+                items:
+                  - id: 1
+                    titulo: Convocatoria de ejemplo - Software
+                    estado: borrador
+                page: 1
+                size: 10
+                total: 2
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '422':
+          $ref: '#/components/responses/Validacion'
+        '429':
+          $ref: '#/components/responses/LimiteSuperado'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /api/v1/convocatorias/{id}:
+    get:
+      tags: [Convocatorias]
+      summary: Consultar una convocatoria
+      description: |
+        Es la vía con la que otro servicio (por ejemplo `postulaciones`) consulta una
+        convocatoria sin acceder a la base de `convocatorias`.
+      operationId: obtenerConvocatoria
+      x-estado: implementado
+      x-roles: [ADMINISTRADOR, REVISOR, EVALUADOR, POSTULANTE]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ConvocatoriaId'
+      responses:
+        '200':
+          description: Convocatoria encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Convocatoria'
+              example:
+                id: 1
+                titulo: Convocatoria de ejemplo - Software
+                estado: borrador
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/LimiteSuperado'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /api/v1/convocatorias/{id}/publicar:
+    post:
+      tags: [Convocatorias]
+      summary: Publicar una convocatoria
+      description: |
+        Cambia el estado a `publicada` y publica el evento `convocatoria.publicada` en
+        RabbitMQ. Si el broker no responde, la convocatoria **no cambia de estado** y se
+        responde 503 `broker-no-disponible`.
+      operationId: publicarConvocatoria
+      x-estado: implementado
+      x-roles: [REVISOR, ADMINISTRADOR]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ConvocatoriaId'
+      responses:
+        '200':
+          description: Convocatoria publicada y evento enviado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicacionResultado'
+              example:
+                convocatoria:
+                  id: 1
+                  titulo: Convocatoria de ejemplo - Software
+                  estado: publicada
+                evento: publicado
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: La convocatoria ya estaba publicada (`/errores/ya-publicada`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/ya-publicada
+                title: Convocatoria ya publicada
+                status: 409
+                detail: La convocatoria 1 ya está publicada.
+                instance: /api/v1/convocatorias/1/publicar
+        '429':
+          $ref: '#/components/responses/LimiteSuperado'
+        '503':
+          description: |
+            RabbitMQ no responde (`/errores/broker-no-disponible`) o el servicio no
+            responde (`/errores/servicio-no-disponible`)
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/broker-no-disponible
+                title: Broker no disponible
+                status: 503
+                detail: No se pudo publicar el evento. La convocatoria no cambió de estado.
+                instance: /api/v1/convocatorias/1/publicar
+  /api/v1/notificaciones:
+    get:
+      tags: [Notificaciones]
+      summary: Listar notificaciones recibidas
+      description: Se guardan en memoria; el servicio no tiene base de datos.
+      operationId: listarNotificaciones
+      x-estado: implementado
+      x-roles: [REVISOR, ADMINISTRADOR]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Página de notificaciones
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaNotificaciones'
+              example:
+                items:
+                  - eventId: 3f1c2e8a-9b0d-4a77-8a5e-2c1d6f0b7e11
+                    tipo: ConvocatoriaPublicada
+                    convocatoriaId: 1
+                    titulo: Convocatoria de ejemplo - Software
+                    recibidoEn: '2026-12-03T15:04:05Z'
+                page: 1
+                size: 10
+                total: 1
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/Validacion'
+        '429':
+          $ref: '#/components/responses/LimiteSuperado'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT firmado con RS256 por el servicio de identidad.
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Número de página, desde 1
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Size:
+      name: size
+      in: query
+      description: Elementos por página
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 10
+    ConvocatoriaId:
+      name: id
+      in: path
+      required: true
+      description: Identificador de la convocatoria
+      schema:
+        type: integer
+        minimum: 1
+  headers:
+    RetryAfter:
+      description: Segundos que el cliente debe esperar antes de reintentar
+      schema:
+        type: integer
+  responses:
+    NoAutenticado:
+      description: Falta el token (`/errores/no-autenticado`) o es inválido, vencido o mal firmado (`/errores/token-invalido`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: /errores/token-invalido
+            title: Token inválido
+            status: 401
+            detail: El token está vencido o no tiene una firma válida.
+            instance: /api/v1/convocatorias
+    Prohibido:
+      description: El rol del usuario no tiene acceso a la ruta (`/errores/prohibido`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: /errores/prohibido
+            title: Acceso prohibido
+            status: 403
+            detail: Su rol no tiene acceso a este recurso.
+            instance: /api/v1/notificaciones
+    NoEncontrado:
+      description: El recurso no existe (`/errores/no-encontrado`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: /errores/no-encontrado
+            title: No encontrado
+            status: 404
+            detail: No existe la convocatoria 99.
+            instance: /api/v1/convocatorias/99
+    Validacion:
+      description: Cuerpo o parámetros inválidos (`/errores/validacion`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemaValidacion'
+          example:
+            type: /errores/validacion
+            title: Datos inválidos
+            status: 422
+            detail: La solicitud tiene campos inválidos.
+            instance: /api/v1/convocatorias
+            errores:
+              - campo: size
+                motivo: debe ser menor o igual a 50
+    LimiteSuperado:
+      description: Demasiadas solicitudes (`/errores/limite-superado`)
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: /errores/limite-superado
+            title: Límite de solicitudes superado
+            status: 429
+            detail: Superó el límite de solicitudes por minuto.
+            instance: /api/v1/auth/login
+    ServicioNoDisponible:
+      description: El servicio destino no responde o el circuito está abierto (`/errores/servicio-no-disponible`)
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: /errores/servicio-no-disponible
+            title: Servicio no disponible
+            status: 503
+            detail: El servicio convocatorias no responde. Intente de nuevo en unos segundos.
+            instance: /api/v1/convocatorias
+  schemas:
+    Salud:
+      type: object
+      required: [servicio, estado]
+      properties:
+        servicio:
+          type: string
+        estado:
+          type: string
+          enum: [ok]
+    LoginRequest:
+      type: object
+      required: [usuario, clave]
+      properties:
+        usuario:
+          type: string
+        clave:
+          type: string
+          format: password
+    RefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+    TokenResponse:
+      type: object
+      required: [accessToken, refreshToken, tokenType, expiresIn]
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        tokenType:
+          type: string
+          enum: [Bearer]
+        expiresIn:
+          type: integer
+          description: Segundos de vida del token de acceso
+          example: 900
+    Convocatoria:
+      type: object
+      required: [id, titulo, estado]
+      properties:
+        id:
+          type: integer
+        titulo:
+          type: string
+        estado:
+          type: string
+          enum: [borrador, publicada]
+    PaginaConvocatorias:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Convocatoria'
+        page:
+          type: integer
+        size:
+          type: integer
+        total:
+          type: integer
+    PublicacionResultado:
+      type: object
+      required: [convocatoria, evento]
+      properties:
+        convocatoria:
+          $ref: '#/components/schemas/Convocatoria'
+        evento:
+          type: string
+          enum: [publicado]
+    Notificacion:
+      type: object
+      required: [eventId, tipo, convocatoriaId, titulo, recibidoEn]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+          example: ConvocatoriaPublicada
+        convocatoriaId:
+          type: integer
+        titulo:
+          type: string
+        recibidoEn:
+          type: string
+          format: date-time
+    PaginaNotificaciones:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notificacion'
+        page:
+          type: integer
+        size:
+          type: integer
+        total:
+          type: integer
+    Problema:
+      type: object
+      description: Detalle de problema según RFC 9457
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          example: /errores/no-encontrado
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+    ProblemaValidacion:
+      allOf:
+        - $ref: '#/components/schemas/Problema'
+        - type: object
+          required: [errores]
+          properties:
+            errores:
+              type: array
+              items:
+                type: object
+                required: [campo, motivo]
+                properties:
+                  campo:
+                    type: string
+                  motivo:
+                    type: string
