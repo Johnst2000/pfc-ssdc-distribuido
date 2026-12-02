@@ -1,0 +1,4 @@
+fastapi
+httpx
+PyJWT[crypto]
+uvicorn[standard]
