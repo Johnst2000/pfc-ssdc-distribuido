@@ -5,7 +5,7 @@ Evolución del **Sistema de Selección Docente y Convocatorias (SSDC)** de la Un
 - **Asignatura:** Aplicaciones Distribuidas (ISR-701), Carrera de Software, 7.º semestre, paralelo A
 - **Docente:** Gleiston C. Guerrero-Ulloa, PhD
 - **Periodo:** SPA 2026–2027
-- **Entrega actual:** TA-PFC-E1 — Propuesta y análisis del sistema distribuido (Semana 5)
+- **Entrega actual:** TA-PFC-E2 — Arquitectura de microservicios, API REST y contenerización (Semana 6), versión 2.0 
 ## Integrantes y roles (equipo CHRS)
  
 | Integrante | Usuario de GitHub | Rol |
