@@ -11,8 +11,7 @@ Los nombres y puertos son provisionales hasta cerrar el ADR-002 (mecanismo de co
 
 ## Cómo ejecutarlo
 
-Requisito: Docker Desktop abierto. Desde la carpeta `src/`:
-
+Requisito: Docker Desktop abierto. Desde la raíz del repositorio:
 ```
 docker compose up --build
 ```
