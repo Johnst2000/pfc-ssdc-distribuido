@@ -1,11 +1,72 @@
-# Esqueleto del SSDC distribuido: dos servicios que se comunican por HTTP.
-# Ahora en la raíz del repositorio; los servicios están en src/.
+# SSDC distribuido (E2). Compose base: broker, base de convocatorias y los dos servicios del esqueleto.
+# Los valores salen del archivo .env (copiar .env.example). Ningun secreto va en este archivo.
 services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: ssdc-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?falta RABBITMQ_USER en .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?falta RABBITMQ_PASSWORD en .env}
+    # El panel (15672) y el puerto AMQP (5672) quedan solo dentro de la red ssdc-red.
+    volumes:
+      - rabbitmq-datos:/var/lib/rabbitmq
+    networks: [ssdc-red]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  # Carga el exchange, las colas y el DLX/DLQ por la API del panel. Termina con codigo 0.
+  # Se puede repetir: importar las mismas definiciones no cambia nada.
+  rabbitmq-init:
+    image: curlimages/curl:8.10.1
+    container_name: ssdc-rabbitmq-init
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        curl -fsS -u "$$RABBITMQ_USER:$$RABBITMQ_PASSWORD"
+        -H "Content-Type: application/json"
+        -X POST --data-binary @/init/definitions.json
+        http://rabbitmq:15672/api/definitions
+        && echo "RabbitMQ listo: exchange ssdc.eventos y colas creadas"
+    environment:
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+    volumes:
+      - ./rabbitmq/definitions.json:/init/definitions.json:ro
+    networks: [ssdc-red]
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: "no"
+
+  db-convocatorias:
+    image: postgres:16
+    container_name: ssdc-db-convocatorias
+    environment:
+      POSTGRES_DB: ${DB_CONVOCATORIAS_NAME:?falta DB_CONVOCATORIAS_NAME en .env}
+      POSTGRES_USER: ${DB_CONVOCATORIAS_USER:?falta DB_CONVOCATORIAS_USER en .env}
+      POSTGRES_PASSWORD: ${DB_CONVOCATORIAS_PASSWORD:?falta DB_CONVOCATORIAS_PASSWORD en .env}
+    volumes:
+      - db-convocatorias-datos:/var/lib/postgresql/data
+    networks: [ssdc-red]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   notificaciones:
     build: ./src/notificaciones
     container_name: ssdc-notificaciones
     ports:
       - "8082:8082"
+    networks: [ssdc-red]
+    depends_on:
+      rabbitmq-init:
+        condition: service_completed_successfully
 
   convocatorias:
     build: ./src/convocatorias
@@ -14,5 +75,19 @@ services:
       NOTIFICACIONES_URL: http://notificaciones:8082
     ports:
       - "8081:8081"
+    networks: [ssdc-red]
     depends_on:
-      - notificaciones
+      db-convocatorias:
+        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
+      notificaciones:
+        condition: service_started
+
+networks:
+  ssdc-red:
+    name: ssdc-red
+
+volumes:
+  rabbitmq-datos:
+  db-convocatorias-datos:
