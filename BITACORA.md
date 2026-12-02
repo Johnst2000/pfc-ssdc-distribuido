@@ -163,3 +163,27 @@ Registro de las sesiones de trabajo del equipo (fecha, integrantes presentes, de
 - Al actualizar el README pisé por error los cambios de Aldair; lo detecté al revisar el historial y restauré su versión.
 
 **Commits:** `e842650`, `a1bd7a8`, `b62e503`, `4c9863b`, `9f61a3f`, `4143379`, `b9d7bcc`.
+
+---
+
+# TA-PFC-E2 (30 de noviembre al 5 de diciembre de 2026)
+
+## 1 de diciembre de 2026 — Contrato de integración y borrador de OpenAPI
+
+**Registrado por:** Eduardo Reinoso Vélez
+**Presentes:** Eduardo Reinoso Vélez
+
+**Trabajo realizado**
+
+- Se agrega `docs/contrato-integracion.md` (`9bbe409`): puertos, variables de entorno, JWT, rutas del gateway con roles, endpoints de la prueba de concepto, errores RFC 9457, evento de RabbitMQ y orden de arranque.
+- Se reparte el trabajo de E2 entre los cuatro integrantes, con las dependencias entre partes.
+- Se agrega `api/openapi.yaml` (`5ea3950`) como borrador con los 7 endpoints de la prueba de concepto. Faltan `postulaciones` y los ejemplos reales.
+- Se revisan los commits de John del día. Se corrigen los nombres de `.env.example` según el contrato (`fecaf76`) y se agrega `.gitattributes` (`40ba8d9`).
+- Uso de IA: Asistencia de Claude (Sonnet 5.5) para dar formato al archivo del contrato, maquetar el esqueleto de openapi.yaml y facilitar la consulta técnica de RabbitMQ.
+
+**Decisiones**
+
+- Los servicios van en Python 3.12 con FastAPI. Se consultó con los demás integrantes, principalmente con John.
+- La topología de RabbitMQ la carga un contenedor `rabbitmq-init` por la API del broker, no `definitions.json` al arrancar: un nodo en blanco que importa definiciones no crea el usuario por defecto, y ponerlo en el archivo dejaría un secreto en el repositorio. Propuesta de John; el contrato se actualiza en `e8624a9`.
+
+**Commits:** `9bbe409`, `e8624a9`, `5ea3950`.
