@@ -220,7 +220,7 @@ Content-Type `application/problem+json`. Las fechas y horas de toda la API van e
 | Clave de enrutamiento | `convocatoria.publicada` |
 | Cola del consumidor | `notificaciones.convocatoria-publicada`, durable |
 | Cola de fallidos | `notificaciones.convocatoria-publicada.dlq`, vía el exchange `ssdc.eventos.dlx` |
-| Quién crea esto | el broker al arrancar, con un archivo `definitions.json` (lo prepara John). Así la cola existe aunque `notificaciones` esté caída cuando se publica |
+| Quién crea esto | el contenedor `rabbitmq-init` al levantar el compose: importa `definitions.json` por la API del broker (`POST /api/definitions`). El archivo no lleva usuarios ni contraseñas; el usuario del broker sale de `RABBITMQ_USER` y `RABBITMQ_PASSWORD`. Lo prepara John. Así la cola existe aunque `notificaciones` esté caída cuando se publica |
 | Publicación | mensajes persistentes, con confirmación del broker |
 | Verificación de la carga | John comprueba en el panel (puerto `15672`) que el exchange y las colas existen tras arrancar y que el usuario de `RABBITMQ_*` sigue pudiendo entrar |
 | Consumo | confirmación manual (`ack`). Tres intentos con 1 s de espera; si falla, `reject` sin reencolar y el mensaje pasa a la cola de fallidos |
@@ -262,10 +262,13 @@ Eventos del diseño completo. Solo `convocatoria.publicada` se implementa en E2;
 | Servicio | Espera a que estén saludables |
 |---|---|
 | `db-identidad`, `db-convocatorias`, `rabbitmq` | nada |
+| `rabbitmq-init` | `rabbitmq` |
 | identidad | `db-identidad` |
-| convocatorias | `db-convocatorias`, `rabbitmq` |
-| notificaciones | `rabbitmq` |
+| convocatorias | `db-convocatorias`, `rabbitmq-init` (terminado con éxito) |
+| notificaciones | `rabbitmq-init` (terminado con éxito) |
 | gateway | `identidad`, `convocatorias`, `notificaciones` |
+
+`rabbitmq-init` se ejecuta una vez y termina con código 0; si la importación falla, termina con error y el compose no levanta los servicios que dependen de él. Importar dos veces las mismas definiciones no rompe nada.
 
 Cada servicio se puede correr solo (`docker build` o `uvicorn`) mientras el compose integrado no esté listo.
 
