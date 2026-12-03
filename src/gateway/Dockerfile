@@ -1,7 +1,7 @@
 FROM python:3.12-slim AS builder
 
 WORKDIR /build
-COPY requirements.txt .
+COPY gateway/requirements.txt ./requirements.txt
 RUN pip wheel --no-cache-dir --wheel-dir /wheels -r requirements.txt
 
 FROM python:3.12-slim AS runtime
@@ -12,12 +12,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 COPY --from=builder /wheels /wheels
-COPY requirements.txt .
+COPY gateway/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir --no-index --find-links=/wheels -r requirements.txt \
     && rm -rf /wheels \
     && useradd --create-home --uid 10001 app
 
-COPY --chown=10001:10001 main.py .
+COPY --chown=10001:10001 gateway/main.py .
 USER 10001
 
 EXPOSE 8000
