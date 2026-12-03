@@ -8,7 +8,7 @@ Las entrevistas no especifican tiempos de respuesta, concurrencia, disponibilida
 \centering
 \footnotesize
 \caption{Requisitos de calidad propuestos y su trazabilidad}
-\begin{tabularx}{\linewidth}{@{}p{0.7cm}p{2.6cm}X p{3.2cm}p{1.1cm}@{}}
+\begin{tabularx}{\linewidth}{@{}p{1.3cm}p{2.7cm}X p{3.6cm}p{1.8cm}@{}}
 \toprule
 \textbf{ID} & \textbf{Característica ISO/IEC 25010} &
 \textbf{Meta inicial propuesta} & \textbf{Verificación} & \textbf{Evidencia} \\
@@ -42,6 +42,11 @@ RNF-06 & Capacidad de interacción: operabilidad &
 Al menos 4 de 5 usuarios de prueba completarán la carga de documentos y la consulta del estado en un máximo de 5 minutos, sin ayuda del equipo. &
 Observar una prueba con cinco usuarios representativos y registrar el tiempo, la finalización y las solicitudes de ayuda. &
 C-01 \\
+
+RNF-07 & Fiabilidad: tolerancia a fallos &
+Si un servicio necesario no responde, el 100\,\% de las operaciones que dependen de él informa que no se completó (error 503, en un máximo de 3\,s) y ninguna se presenta como exitosa. &
+Detener el servicio dependiente, enviar la solicitud y comprobar el código, el tiempo de respuesta y el estado del registro; repetir con RabbitMQ detenido. &
+Propuesta del equipo \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -54,7 +59,7 @@ Los siguientes fragmentos se tomaron de las transcripciones automáticas de los 
 \centering
 \small
 \caption{Fragmentos utilizados para relacionar entrevistas y requisitos}
-\begin{tabularx}{\linewidth}{@{}p{0.8cm}p{3.1cm}X p{1.8cm}@{}}
+\begin{tabularx}{\linewidth}{@{}p{1.2cm}p{3.1cm}X p{1.8cm}@{}}
 \toprule
 \textbf{ID} & \textbf{Fuente} & \textbf{Fragmento de transcripción} & \textbf{RNF relacionado} \\
 \midrule
@@ -85,7 +90,7 @@ Las metas anteriores todavía no se han medido. En el esqueleto actual, las func
 \centering
 \small
 \caption{Estado de verificación de los requisitos de calidad}
-\begin{tabularx}{\linewidth}{@{}p{1cm}p{1.6cm}XX@{}}
+\begin{tabularx}{\linewidth}{@{}p{1.4cm}p{1.8cm}XX@{}}
 \toprule
 \textbf{ID} & \textbf{Estado} & \textbf{Evidencia actual} & \textbf{Siguiente comprobación} \\
 \midrule
@@ -112,6 +117,10 @@ Definir el almacenamiento y comprobar la recuperación después de reiniciar el 
 RNF-06 & Pendiente &
 No se documentan pruebas de interacción con postulantes; el fragmento de la Coordinadora requiere revisión. &
 Confirmar el fragmento con el audio y ejecutar la prueba con cinco usuarios representativos. \\
+
+RNF-07 & Parcial &
+El esqueleto de E1 responde \emph{pendiente} cuando notificaciones no responde (sección 09); no hay prueba del tiempo de respuesta ni del gateway de E2. &
+Detener un servicio y comprobar el 503 y el tiempo; repetir con RabbitMQ detenido. \\
 \bottomrule
 \end{tabularx}
 \end{table}
