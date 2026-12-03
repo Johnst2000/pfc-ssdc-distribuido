@@ -7,7 +7,9 @@ services:
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?falta RABBITMQ_USER en .env}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?falta RABBITMQ_PASSWORD en .env}
-    # El panel (15672) y el puerto AMQP (5672) quedan solo dentro de la red ssdc-red.
+    ports:
+      - "127.0.0.1:15672:15672"   # panel de administracion, solo accesible desde este equipo
+    # El puerto AMQP (5672) queda solo dentro de la red ssdc-red.
     volumes:
       - rabbitmq-datos:/var/lib/rabbitmq
     networks: [ssdc-red]
@@ -20,13 +22,15 @@ services:
 
   # Carga el exchange, las colas y el DLX/DLQ por la API del panel. Termina con codigo 0.
   # Se puede repetir: importar las mismas definiciones no cambia nada.
+  # Reintenta unos segundos: el healthcheck (ping) se cumple antes de que el panel 15672 escuche.
   rabbitmq-init:
     image: curlimages/curl:8.10.1
     container_name: ssdc-rabbitmq-init
     entrypoint: ["/bin/sh", "-c"]
     command:
       - >-
-        curl -fsS -u "$$RABBITMQ_USER:$$RABBITMQ_PASSWORD"
+        curl -fsS --retry 15 --retry-delay 2 --retry-connrefused
+        -u "$$RABBITMQ_USER:$$RABBITMQ_PASSWORD"
         -H "Content-Type: application/json"
         -X POST --data-binary @/init/definitions.json
         http://rabbitmq:15672/api/definitions
