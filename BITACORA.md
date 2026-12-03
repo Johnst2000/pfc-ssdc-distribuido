@@ -209,3 +209,37 @@ Registro de las sesiones de trabajo del equipo (fecha, integrantes presentes, de
 - En el ADR-003 se descartan una base compartida, identidad dentro del gateway y auditoría como librería de cada servicio.
 
 **Commits:** `fe03462`, `8853d7a`, `4842c3d`.
+
+## 1 de diciembre de 2026 — Versión mínima de identidad
+
+**Registrado por:** Aldair Herrera Barco
+**Presentes:** Aldair Herrera Barco
+
+**Trabajo realizado**
+
+- Se agrega `src/identidad` en su versión mínima: FastAPI con `GET /health` en el puerto 8001 y Dockerfile multi-stage con usuario sin privilegios, para que John pueda sumarlo al compose.
+- Se probó localmente con `docker build` y `docker run`: `/health` responde `{"servicio": "identidad", "estado": "ok"}` y el healthcheck del contenedor pasa.
+- Uso de IA: Claude (Opus 5.5) como apoyo puntual para redactar borradores iniciales del servicio base y del Dockerfile siguiendo el contrato de integración.
+
+**Commits:** `df3cf88`.
+
+## 2 de diciembre de 2026 — Identidad completa: login, refresh y clave pública
+
+**Registrado por:** Aldair Herrera Barco
+**Presentes:** Aldair Herrera Barco
+
+**Trabajo realizado**
+
+- Se revisa el ADR-003 contra `identidad`: coincide en datos propios (usuarios y refresh tokens en `db-identidad`) y en que la clave privada vive solo en el volumen `identidad-claves`. Se envían a Eduardo dos observaciones menores.
+- Se completa `identidad` según las secciones 3 y 5 del contrato: tablas `usuarios` y `refresh_tokens`, contraseñas con bcrypt, JWT RS256 con `iss`, `sub`, `rol`, `iat`, `exp` y `jti`, acceso de 15 minutos y refresh de 7 días guardado solo en hash y con rotación.
+- Endpoints: `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh` y `GET /api/v1/auth/public-key`. Errores en formato RFC 9457 (`credenciales-invalidas`, `refresh-invalido` y `validacion` con la lista de campos).
+- El par de claves RSA se genera al primer arranque en `/claves` y el usuario inicial se crea desde `ADMIN_USUARIO` y `ADMIN_CLAVE`. Ningún secreto en el código.
+- Se probó contra PostgreSQL 16: login correcto e incorrecto, verificación del token con la clave pública, refresh, rechazo del refresh ya usado, error 422 y reinicio sin duplicar el administrador ni regenerar las claves.
+- Uso de IA: Claude (Opus 5.5) como apoyo en la redacción de algunos fragmentos del código y casos de prueba, con revisión y ajuste manual posterior.
+
+**Decisiones**
+
+- El refresh se guarda con SHA-256 y no con bcrypt: es un valor largo y aleatorio, y bcrypt solo considera los primeros 72 bytes.
+- El servicio no arranca si faltan sus variables de entorno, para no tener valores secretos por defecto.
+
+**Commits:** `34a5f04`, `aeb5432`, `a850995`.
