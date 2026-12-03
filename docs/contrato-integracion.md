@@ -207,6 +207,8 @@ Content-Type `application/problem+json`. Las fechas y horas de toda la API van e
 | `/errores/prohibido` | 403 | el rol no tiene acceso a la ruta |
 | `/errores/no-encontrado` | 404 | el recurso no existe |
 | `/errores/ya-publicada` | 409 | la convocatoria ya estaba publicada |
+| `/errores/postulacion-duplicada` | 409 | el usuario ya tiene una postulación en esa convocatoria (planeado, `postulaciones`) |
+| `/errores/transicion-invalida` | 409 | el cambio de estado de la postulación no respeta el orden (planeado, `postulaciones`) |
 | `/errores/validacion` | 422 | cuerpo o parámetros inválidos. Se agrega el miembro `errores`: lista de `{ "campo", "motivo" }`. El cuerpo por defecto de FastAPI no cumple RFC 9457, así que cada servicio registra su propio manejador de errores |
 | `/errores/limite-superado` | 429 | demasiadas solicitudes (con `Retry-After`) |
 | `/errores/broker-no-disponible` | 503 | RabbitMQ no responde al publicar |
