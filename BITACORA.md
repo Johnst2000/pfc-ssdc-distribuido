@@ -187,3 +187,25 @@ Registro de las sesiones de trabajo del equipo (fecha, integrantes presentes, de
 - La topología de RabbitMQ la carga un contenedor `rabbitmq-init` por la API del broker, no `definitions.json` al arrancar: un nodo en blanco que importa definiciones no crea el usuario por defecto, y ponerlo en el archivo dejaría un secreto en el repositorio. Propuesta de John; el contrato se actualiza en `e8624a9`.
 
 **Commits:** `9bbe409`, `e8624a9`, `5ea3950`.
+
+## 2 de diciembre de 2026 — Postulaciones en el OpenAPI, ADR-003 y coherencia de los RNF
+
+**Registrado por:** Eduardo Reinoso Vélez
+**Presentes:** Eduardo Reinoso Vélez
+
+**Trabajo realizado**
+
+- Se agregan al `api/openapi.yaml` las cinco operaciones de `postulaciones` como planeadas, adaptadas de la actividad individual GA-TL-03 al contrato del grupo (rutas por el gateway, `page`/`size`, errores RFC 9457, fechas en UTC). El contrato suma dos tipos de error planeados: `postulacion-duplicada` y `transicion-invalida`.
+- Se revisa el avance del equipo en el repositorio. Se piden dos ajustes: mover el gateway a `src/gateway` y publicar el puerto 15672 de RabbitMQ solo en localhost.
+- Se contrastan con el repositorio las cifras de CHRSweb que usan el ADR-001 y la sección 07: 324 archivos Java, 52 `*Controller.java` y `ddl-auto=update` en la línea 56 coinciden con `aldhair00/CHRSweb`, commit `86a238b`.
+- Se detecta que ADR-001, ADR-002 y las secciones 07, 09 y 11 citaban RNF-04 como manejo de fallos, pero desde la actualización de la sección 06 del 21 de noviembre RNF-04 es auditoría. Se agrega RNF-07 (tolerancia a fallos) y se corrigen las citas.
+- Se agrega `docs/adr/ADR-003.md` (descomposición en servicios y datos por servicio), en estado propuesto.
+- Se compila `main.tex` (33 páginas, sin errores ni referencias sin resolver) y se ajusta el ancho de las columnas de las tres tablas de la sección 06, que se salían del margen.
+- Uso de IA: Claude (Sonnet 5.5) como apoyo para verificar sintaxis YAML de `postulaciones` en el OpenAPI, contrastar el conteo de archivos de CHRSweb y revisar redacción y formato del ADR-003.
+
+**Decisiones**
+
+- RNF-07 restituye el requisito de manejo de fallos con la meta de 503 en un máximo de 3 s, tomada del contrato.
+- En el ADR-003 se descartan una base compartida, identidad dentro del gateway y auditoría como librería de cada servicio.
+
+**Commits:** `fe03462`, `8853d7a`, `4842c3d`.
