@@ -182,7 +182,7 @@ Se guardan en memoria (el servicio no tiene base de datos).
 
 ### health de todo servicio
 
-`GET /health` responde 200 con `{ "servicio": "<nombre>", "estado": "ok" }`. En el compose, el healthcheck usa Python (`python -c "import urllib.request; urllib.request.urlopen('http://localhost:<puerto>/health')"`), porque la imagen `python:3.12-slim` no trae `curl`.
+`GET /health` responde 200 con `{ "servicio": "<nombre>", "estado": "ok" }`. En el compose, el healthcheck usa `wget -q -O /dev/null http://localhost:<puerto>/health`, porque la imagen `eclipse-temurin:25-jre-alpine` trae `wget` (BusyBox) y no `curl`.
 
 ## 6. Formato único de errores (RFC 9457)
 
@@ -209,7 +209,7 @@ Content-Type `application/problem+json`. Las fechas y horas de toda la API van e
 | `/errores/ya-publicada` | 409 | la convocatoria ya estaba publicada |
 | `/errores/postulacion-duplicada` | 409 | el usuario ya tiene una postulación en esa convocatoria (planeado, `postulaciones`) |
 | `/errores/transicion-invalida` | 409 | el cambio de estado de la postulación no respeta el orden (planeado, `postulaciones`) |
-| `/errores/validacion` | 422 | cuerpo o parámetros inválidos. Se agrega el miembro `errores`: lista de `{ "campo", "motivo" }`. El cuerpo por defecto de FastAPI no cumple RFC 9457, así que cada servicio registra su propio manejador de errores |
+| `/errores/validacion` | 422 | cuerpo o parámetros inválidos. Se agrega el miembro `errores`: lista de `{ "campo", "motivo" }`. Cada servicio devuelve este formato con `ProblemDetail` de Spring y un `@RestControllerAdvice` que cubre también los errores de validación |
 | `/errores/limite-superado` | 429 | demasiadas solicitudes (con `Retry-After`) |
 | `/errores/broker-no-disponible` | 503 | RabbitMQ no responde al publicar |
 | `/errores/servicio-no-disponible` | 503 | el servicio destino no responde o el circuito está abierto (con `Retry-After`) |
@@ -272,7 +272,7 @@ Eventos del diseño completo. Solo `convocatoria.publicada` se implementa en E2;
 
 `rabbitmq-init` se ejecuta una vez y termina con código 0; si la importación falla, termina con error y el compose no levanta los servicios que dependen de él. Importar dos veces las mismas definiciones no rompe nada.
 
-Cada servicio se puede correr solo (`docker build` o `uvicorn`) mientras el compose integrado no esté listo.
+Cada servicio se puede correr solo (`docker build` o `mvn spring-boot:run`) mientras el compose integrado no esté listo.
 
 ## 10. Estado de implementación y OpenAPI
 
@@ -280,3 +280,34 @@ Cada servicio se puede correr solo (`docker build` o `uvicorn`) mientras el comp
 - Las operaciones implementadas son exactamente las de la sección 5. Deben responder tal como las describe el OpenAPI: los ejemplos del contrato salen de respuestas reales.
 - Los endpoints representativos del documento (login, publicar, `GET /convocatorias/{id}`) son operaciones implementadas.
 - Servidor único en el OpenAPI: el gateway, `http://localhost:8000`. Los puertos internos no aparecen.
+
+## 11. Convención técnica de los servicios (Java)
+
+Todos los servicios usan el mismo stack. Los nombres de variables de la sección 2 no cambian.
+
+| Aspecto | Valor |
+|---|---|
+| Lenguaje | Java 25 (LTS) |
+| Framework | Spring Boot 4.1.x, con la última 4.1 disponible al crear el proyecto |
+| Build | Maven, un `pom.xml` por servicio |
+| Base de datos | PostgreSQL 16 y driver `postgresql` |
+| Spring Cloud | solo si el servicio lo usa: versión 2025.1.4. La 2025.0.x no funciona con Boot 4.0.1 o posterior |
+| JWT | `jjwt`, como en CHRSweb (0.11.5). Si no funciona con Boot 4, se avisa al grupo antes de cambiarla |
+| Pruebas | JUnit con `spring-boot-starter-test` |
+
+**Estructura de cada servicio:** `src/<servicio>/` con `pom.xml`, `Dockerfile`, `src/main/java`, `src/main/resources` y `src/test/java`.
+
+**Configuración:** `application.properties` lee las variables de la sección 2 y no lleva valores fijos.
+
+| Propiedad | Valor |
+|---|---|
+| `server.port` | `${PORT}` |
+| `spring.datasource.url` | `jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}` |
+| `spring.datasource.username` / `password` | `${DB_USER}` / `${DB_PASSWORD}` |
+| `spring.rabbitmq.host` / `port` / `username` / `password` | `${RABBITMQ_HOST}` / `${RABBITMQ_PORT}` / `${RABBITMQ_USER}` / `${RABBITMQ_PASSWORD}` |
+
+**Esquema de la base:** con Flyway (migraciones en `src/main/resources/db/migration`) y `spring.jpa.hibernate.ddl-auto=validate`. No se usa `ddl-auto=update`: es la causa del riesgo R4 en CHRSweb.
+
+**Dockerfile:** dos etapas. Se compila con una imagen de Maven con JDK 25 y se ejecuta con `eclipse-temurin:25-jre-alpine`, con un usuario sin privilegios.
+
+**Errores:** formato de la sección 6, con `ProblemDetail` y `type` igual al catálogo.
