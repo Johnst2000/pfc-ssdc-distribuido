@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from gateway.main import app
+from src.gateway.main import app
 
 
 client = TestClient(app)
