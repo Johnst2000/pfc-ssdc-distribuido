@@ -1,5 +1,5 @@
-# SSDC distribuido (E2). Broker, bases de datos, identidad y gateway en Java; convocatorias y
-# notificaciones siguen con el esqueleto de E1 hasta que se migren a Java.
+# SSDC distribuido (E2). Broker, bases de datos, identidad, gateway y convocatorias en Java;
+# notificaciones sigue con el esqueleto de E1 hasta que se migre a Java.
 # Los valores salen del archivo .env (copiar .env.example). Ningun secreto va en este archivo.
 services:
   rabbitmq:
@@ -110,10 +110,12 @@ services:
     ports:
       - "8000:8000"
     networks: [ssdc-red]
-    # Por ahora solo espera a identidad. Cuando convocatorias y notificaciones esten en Java
-    # (puertos 8002 y 8003) se agregan aqui, como pide la seccion 9 del contrato.
+    # Espera a identidad y convocatorias (seccion 9 del contrato). Notificaciones se agrega
+    # cuando este en Java (puerto 8003).
     depends_on:
       identidad:
+        condition: service_healthy
+      convocatorias:
         condition: service_healthy
 
   notificaciones:
@@ -130,17 +132,22 @@ services:
     build: ./src/convocatorias
     container_name: ssdc-convocatorias
     environment:
-      NOTIFICACIONES_URL: http://notificaciones:8082
-    ports:
-      - "8081:8081"
+      PORT: 8002
+      DB_HOST: db-convocatorias
+      DB_PORT: 5432
+      DB_NAME: ${DB_CONVOCATORIAS_NAME}
+      DB_USER: ${DB_CONVOCATORIAS_USER}
+      DB_PASSWORD: ${DB_CONVOCATORIAS_PASSWORD}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:?falta RABBITMQ_USER en .env}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?falta RABBITMQ_PASSWORD en .env}
     networks: [ssdc-red]
     depends_on:
       db-convocatorias:
         condition: service_healthy
       rabbitmq-init:
         condition: service_completed_successfully
-      notificaciones:
-        condition: service_started
 
 networks:
   ssdc-red:
