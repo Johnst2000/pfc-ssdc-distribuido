@@ -352,3 +352,28 @@ Registro de las sesiones de trabajo del equipo (fecha, integrantes presentes, de
 - Había contenedores antiguos con el mismo nombre; los borré con `docker rm`.
 
 **Commits:** `fecaf76`, `40ba8d9`, `e9142af`, `e5115ff`, `b11a6ce`.
+
+## 3 y 4 de diciembre de 2026 — Servicios en Java dentro del compose
+
+**Registrado por:** John Silva Triviño
+**Presentes:** John Silva Triviño
+
+**Trabajo realizado**
+
+- Siguiendo el cambio acordado con Eduardo (Java 25, Spring Boot 4.1.3 y Maven), el 3 de diciembre agregué al compose `db-identidad`, `identidad` y `gateway`. Levanté todo con `docker compose up --build`: las dos bases, RabbitMQ, identidad y gateway quedaron healthy, `rabbitmq-init` terminó con código 0 y `GET /health` del gateway respondió `{"servicio":"gateway","estado":"ok"}`. Captura en `evidencias/07` (`76c61c9`).
+- El 4 de diciembre migré `convocatorias` a Java a partir de la plantilla del equipo: `GET /api/v1/convocatorias` con paginación, `GET /api/v1/convocatorias/{id}` y `POST /api/v1/convocatorias/{id}/publicar`. La tabla se crea con una migración de Flyway y Hibernate solo valida el esquema. Al publicar, el servicio emite `ConvocatoriaPublicada` en `ssdc.eventos` con Spring AMQP, mensaje persistente y espera de la confirmación del broker. Borré la versión en Python en el mismo commit (`47cbc37`).
+- Pruebas de convocatorias: 7 pruebas unitarias pasan con `mvn test`. En el compose probé el listado, la publicación (la cola mostró 1 mensaje), el 409 al publicar otra vez, y el 503 con RabbitMQ apagado: la convocatoria 2 siguió en `borrador`. Capturas en `evidencias/08`, `09` y `10`.
+- Migré `notificaciones` a Java: consumidor de `notificaciones.convocatoria-publicada` con confirmación manual, tres intentos con 1 s de espera, `reject` sin reencolar hacia la cola de fallidos e ignorando un `eventId` repetido; `GET /api/v1/notificaciones` guarda en memoria. Borré la versión en Python y agregué a notificaciones al `depends_on` del gateway (`9f1d1a3`).
+- Pruebas de notificaciones: 6 pruebas unitarias pasan. En el compose, publicar la convocatoria 2 dejó la notificación en la lista de la API y la cola en 0. Publiqué a mano en el panel `esto no es json`: en los logs aparecen los 3 intentos y el rechazo, y la cola de fallidos queda con 1 mensaje. Capturas en `evidencias/11` a `16`.
+- Uso de IA: Claude (Sonnet 5.5) corrigío el código base de convocatorias y notificaciones y el compose a partir del contrato de integración, y me guió en los comandos. Yo formule el código, ejecuté las pruebas unitarias, levanté el compose en mi equipo, hice las pruebas de publicación, 409, 503 y cola de fallidos, y corregí los errores que aparecieron.
+
+**Problemas resueltos**
+
+- `docker compose up` falló por un contenedor antiguo llamado `ssdc-rabbitmq`; lo borré con `docker rm -f` por nombre.
+- En PowerShell, `curl` es un alias de `Invoke-WebRequest` y pide confirmación; usé `curl.exe`.
+- Como solo el gateway sale al host, las pruebas de convocatorias y notificaciones las hice con `docker exec ssdc-gateway wget` dentro de la red de Docker.
+- Al sincronizar en VS Code, Git creó un commit de merge porque mis compañeros habían subido cambios; no hubo conflictos.
+
+**Límite conocido:** si el commit de la base fallara justo después de publicar el evento, el evento ya habría salido. Un patrón outbox lo resolvería; queda como mejora.
+
+**Commits:** `76c61c9`, `47cbc37`, `9f1d1a3`.
