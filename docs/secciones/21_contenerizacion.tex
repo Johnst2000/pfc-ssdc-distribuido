@@ -1,0 +1,87 @@
+\section{Contenerización con Docker}
+\emergencystretch=3em
+
+Los cuatro servicios en Java, RabbitMQ y las dos bases de datos se ejecutan con Docker Compose desde un solo archivo, \path|docker-compose.yml|, en la raíz del repositorio. La decisión de contenerizar se justifica en el ADR-005; esta sección describe cómo quedó y qué se observó al ejecutarlo.
+
+\subsection{Imágenes de los servicios}
+
+Los cuatro servicios (\texttt{identidad}, \texttt{gateway}, \texttt{convocatorias} y \texttt{notificaciones}) usan el mismo \texttt{Dockerfile} de dos etapas, tomado de \path|src/plantilla-java/|:
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Compilación.} Imagen \texttt{maven:3-eclipse-temurin-25}: copia el \texttt{pom.xml} y el código, y ejecuta \texttt{mvn package}. Las pruebas unitarias se ejecutan aparte; la imagen se construye con \texttt{-DskipTests} para no alargar el arranque del compose.
+  \item \textbf{Ejecución.} Imagen \texttt{eclipse-temurin:25-jre-alpine}: solo el JRE y el archivo \texttt{app.jar}. El proceso corre con un usuario sin privilegios (\texttt{app}) y no como \texttt{root}.
+\end{enumerate}
+
+Separar las etapas deja fuera de la imagen final el JDK, Maven y el código fuente. No se midió el tamaño de las imágenes, así que no se afirma cuánto se reduce. Cada servicio tiene un archivo \texttt{.dockerignore} que excluye \texttt{target/}, y el contexto de construcción de cada uno es solo su carpeta (\path|./src/<servicio>|): ni el \texttt{.env} ni los archivos de otros servicios entran en la imagen.
+
+El \texttt{HEALTHCHECK} de cada imagen consulta \texttt{GET /health} con \texttt{wget}, que viene en la imagen Alpine (no trae \texttt{curl}), cada 10 segundos y con un período de arranque de 30 segundos. \texttt{identidad} además crea el directorio \path|/claves| con permisos para el usuario \texttt{app}, porque ahí guarda las claves del JWT.
+
+\subsection{Red, puertos y volúmenes}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Red, puertos y volúmenes del compose}
+\begin{tabularx}{\linewidth}{@{}p{4.3cm}X@{}}
+\toprule
+\textbf{Elemento} & \textbf{Detalle} \\
+\midrule
+Red \texttt{ssdc-red} & Única red del compose. Cada servicio se llama por su nombre (\texttt{http://convocatorias:8002}). \\
+Puertos al equipo & Solo el gateway (\texttt{8000}) y el panel de RabbitMQ en \texttt{127.0.0.1:15672}. El puerto AMQP (5672) y las bases (5432) quedan dentro de la red. \\
+\path|rabbitmq-datos| & Datos de RabbitMQ: colas y mensajes persistentes sobreviven a un reinicio del contenedor. \\
+\path|db-identidad-datos|, \path|db-convocatorias-datos| & Datos de cada base PostgreSQL 16. Cada servicio solo recibe las variables de su propia base. \\
+\path|identidad-claves| & Par de claves RS256 del JWT. Se genera al primer arranque y no está en el repositorio. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\texttt{docker compose down} detiene los contenedores y conserva los volúmenes; \texttt{docker compose down -v} también los borra. Se usó \texttt{-v} el 4 de diciembre para volver a tener las convocatorias de ejemplo en \texttt{borrador}. Si se borrara \texttt{identidad-claves}, \texttt{identidad} generaría claves nuevas y los tokens emitidos antes dejarían de ser válidos.
+
+\subsection{Secretos y configuración}
+
+Ningún valor secreto está en \path|docker-compose.yml| ni en las imágenes. El compose toma los valores del archivo \texttt{.env} de la raíz, que está en \texttt{.gitignore}; \texttt{.env.example} solo trae los nombres de las variables, sin valores. Las variables obligatorias se escriben como \path|${NOMBRE:?mensaje}|, de modo que si falta una, \texttt{docker compose} se detiene con un mensaje que dice cuál. Cada servicio recibe únicamente lo que necesita: por ejemplo, \texttt{convocatorias} no recibe las variables de la base de identidad.
+
+\subsection{Orden de arranque y comprobaciones de salud}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Comprobación de salud y dependencias de arranque}
+\begin{tabularx}{\linewidth}{@{}p{3.3cm}p{4.2cm}X@{}}
+\toprule
+\textbf{Contenedor} & \textbf{Comprobación} & \textbf{Espera a} \\
+\midrule
+\texttt{rabbitmq} & \path|rabbitmq-diagnostics -q ping| & --- \\
+\texttt{rabbitmq-init} & termina con código 0 & \texttt{rabbitmq} \emph{healthy} \\
+\path|db-identidad|, \path|db-convocatorias| & \path|pg_isready| & --- \\
+\texttt{identidad} & \texttt{GET /health} (puerto 8001) & \texttt{db-identidad} \emph{healthy} \\
+\texttt{convocatorias} & \texttt{GET /health} (puerto 8002) & \texttt{db-convocatorias} \emph{healthy} y \texttt{rabbitmq-init} terminado con éxito \\
+\texttt{notificaciones} & \texttt{GET /health} (puerto 8003) & \texttt{rabbitmq-init} terminado con éxito \\
+\texttt{gateway} & \texttt{GET /health} (puerto 8000) & \texttt{identidad}, \texttt{convocatorias} y \texttt{notificaciones} \emph{healthy} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Así, la cola existe antes de que \texttt{convocatorias} publique, la base está lista antes de que el servicio intente conectarse, y el gateway no acepta solicitudes hasta que los tres servicios responden. Es el orden que pide el contrato en su sección 9.
+
+\subsection{Problemas encontrados al ejecutarlo}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{\texttt{rabbitmq-init} terminaba con código 7.} El \emph{healthcheck} con \texttt{ping} se cumple unos segundos antes de que el panel (15672) empiece a escuchar, y \texttt{curl} fallaba con conexión rechazada. Se resolvió agregando a \texttt{curl} los parámetros \texttt{--retry 15 --retry-delay 2 --retry-connrefused}. Con eso termina con código 0 y se puede repetir sin cambios (capturas \path|04-compose-servicios-saludables.png| y \path|06-rabbitmq-init-reintentos.png|).
+  \item \textbf{Conflicto de nombre de contenedor.} Cada contenedor tiene un \texttt{container\_name} fijo (por ejemplo \texttt{ssdc-rabbitmq}). Si ya existe uno con ese nombre de una ejecución anterior, \texttt{docker compose up} falla con \emph{Conflict}. Pasó el 3 de diciembre y se resolvió borrando por nombre los contenedores viejos con \texttt{docker rm -f}. La contrapartida de los nombres fijos es esta; la ventaja es que los comandos de prueba (\texttt{docker exec ssdc-gateway ...}) no dependen del nombre del proyecto.
+\end{itemize}
+
+\subsection{Lo observado}
+
+El 3 de diciembre de 2026, con \texttt{identidad} y \texttt{gateway} ya en el compose, todos los contenedores quedaron en estado \emph{healthy} y \texttt{rabbitmq-init} en \texttt{Exited (0)} (\path|07-compose-java-saludable.png|). Con las imágenes construidas por primera vez, la construcción tardó 69 segundos en la máquina de desarrollo; reconstruir con la caché de Docker tardó unos 3 segundos (\path|18-e2e-reinicio-limpio-del-compose.png|). Son tiempos observados una vez, no una medición.
+
+\subsection{Limitaciones}
+
+\begin{itemize}[leftmargin=*]
+  \item No hay política de reinicio (\texttt{restart}) en los servicios: si uno se cae por un error, Docker no lo levanta de nuevo.
+  \item El gateway es una sola instancia y el compose no la replica.
+  \item Las imágenes se construyen sin ejecutar las pruebas unitarias; estas se corren con \texttt{mvn test}, fuera del compose.
+  \item No se midió el tamaño de las imágenes ni el consumo de memoria de las cuatro máquinas virtuales de Java.
+  \item Los tags \texttt{rabbitmq:3-management} y \texttt{maven:3-eclipse-temurin-25} no fijan una versión menor, así que una construcción futura podría traer una versión distinta. En el panel se observó RabbitMQ 3.13.7.
+  \item Las bases y RabbitMQ se ejecutan como un solo contenedor sin réplicas.
+\end{itemize}
