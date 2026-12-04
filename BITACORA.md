@@ -330,3 +330,25 @@ Registro de las sesiones de trabajo del equipo (fecha, integrantes presentes, de
 - Se identifican pendientes de integración grupal: el archivo principal y el PDF siguen rotulados como E1; la bibliografía tiene 10 referencias frente al mínimo de 12; y aún falta comprobar en la copia integrada el C4 nivel 3, ADR-005, el compose completo y sus evidencias de ejecución. También se debe confirmar que ADR-003/004 reflejen la última revisión compartida.
 
 **Commits:** `bacefce` (Agrega colección de Postman para Postulaciones), `d4af092` (Migra el gateway a Java e incorpora resiliencia).
+
+## 2 de diciembre de 2026 — RabbitMQ y compose de la E2
+
+**Registrado por:** John Silva Triviño
+**Presentes:** John Silva Triviño
+
+**Trabajo realizado**
+
+- El 1 de diciembre moví el docker-compose a la raíz, corregí el README y el .gitignore, y agregué .env.example y .gitattributes (`fecaf76`, `40ba8d9`).
+- Agregué `rabbitmq/definitions.json` con el exchange `ssdc.eventos`, la cola de notificaciones y la cola de fallidos (`e9142af`).
+- Agregué al compose RabbitMQ, la base db-convocatorias y el contenedor `rabbitmq-init`, que carga las definiciones por la API del panel (`e5115ff`).
+- Hoy publiqué el panel de RabbitMQ solo en 127.0.0.1:15672, como pidió Eduardo, y le agregué reintentos a `rabbitmq-init` (`b11a6ce`).
+- Probé el compose en mi equipo con `docker compose up --build`. RabbitMQ y la base quedan healthy, `rabbitmq-init` termina con código 0 y el panel muestra las dos colas. Repetí `docker compose up` y volvió a terminar con 0. Capturas en `evidencias/04`, `05` y `06`.
+- Uso de IA: Claude (Sonnet 5.5) me guió para que pueda prepara definitions.json,  docker-compose y .env.example, y me corrigió en los comandos de Docker y Git. Yo adapté los nombres al contrato de Eduardo, probé el compose en mi equipo (healthchecks, código 0 de rabbitmq-init, colas en el panel, repetición del up) y corregí los errores que aparecieron.
+
+**Problemas resueltos**
+
+- `rabbitmq-init` falló con código 7 porque el healthcheck con ping marca healthy unos segundos antes de que el panel escuche. Se resolvió con `--retry 15 --retry-delay 2 --retry-connrefused` en curl.
+- `git push` desde VS Code fallaba por una credencial de otra cuenta guardada en Windows. La quité y entré con mi cuenta.
+- Había contenedores antiguos con el mismo nombre; los borré con `docker rm`.
+
+**Commits:** `fecaf76`, `40ba8d9`, `e9142af`, `e5115ff`, `b11a6ce`.

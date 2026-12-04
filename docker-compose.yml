@@ -1,4 +1,5 @@
-# SSDC distribuido (E2). Compose base: broker, base de convocatorias y los dos servicios del esqueleto.
+# SSDC distribuido (E2). Broker, bases de datos, identidad y gateway en Java; convocatorias y
+# notificaciones siguen con el esqueleto de E1 hasta que se migren a Java.
 # Los valores salen del archivo .env (copiar .env.example). Ningun secreto va en este archivo.
 services:
   rabbitmq:
@@ -62,6 +63,59 @@ services:
       timeout: 5s
       retries: 10
 
+  db-identidad:
+    image: postgres:16
+    container_name: ssdc-db-identidad
+    environment:
+      POSTGRES_DB: ${DB_IDENTIDAD_NAME:?falta DB_IDENTIDAD_NAME en .env}
+      POSTGRES_USER: ${DB_IDENTIDAD_USER:?falta DB_IDENTIDAD_USER en .env}
+      POSTGRES_PASSWORD: ${DB_IDENTIDAD_PASSWORD:?falta DB_IDENTIDAD_PASSWORD en .env}
+    volumes:
+      - db-identidad-datos:/var/lib/postgresql/data
+    networks: [ssdc-red]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  identidad:
+    build: ./src/identidad
+    container_name: ssdc-identidad
+    environment:
+      PORT: 8001
+      DB_HOST: db-identidad
+      DB_PORT: 5432
+      DB_NAME: ${DB_IDENTIDAD_NAME}
+      DB_USER: ${DB_IDENTIDAD_USER}
+      DB_PASSWORD: ${DB_IDENTIDAD_PASSWORD}
+      ADMIN_USUARIO: ${ADMIN_USUARIO:?falta ADMIN_USUARIO en .env}
+      ADMIN_CLAVE: ${ADMIN_CLAVE:?falta ADMIN_CLAVE en .env}
+    volumes:
+      - identidad-claves:/claves
+    networks: [ssdc-red]
+    depends_on:
+      db-identidad:
+        condition: service_healthy
+
+  # Unico servicio que sale al host (contrato, seccion 1). El healthcheck viene del Dockerfile.
+  gateway:
+    build: ./src/gateway
+    container_name: ssdc-gateway
+    environment:
+      PORT: 8000
+      IDENTIDAD_URL: http://identidad:8001
+      CONVOCATORIAS_URL: http://convocatorias:8002
+      NOTIFICACIONES_URL: http://notificaciones:8003
+    ports:
+      - "8000:8000"
+    networks: [ssdc-red]
+    # Por ahora solo espera a identidad. Cuando convocatorias y notificaciones esten en Java
+    # (puertos 8002 y 8003) se agregan aqui, como pide la seccion 9 del contrato.
+    depends_on:
+      identidad:
+        condition: service_healthy
+
   notificaciones:
     build: ./src/notificaciones
     container_name: ssdc-notificaciones
@@ -95,3 +149,5 @@ networks:
 volumes:
   rabbitmq-datos:
   db-convocatorias-datos:
+  db-identidad-datos:
+  identidad-claves:
