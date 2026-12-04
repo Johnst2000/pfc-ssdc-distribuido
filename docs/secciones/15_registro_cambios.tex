@@ -1,0 +1,91 @@
+\section{Registro de cambios respecto de la entrega 1}
+\emergencystretch=3em
+
+Este registro lista cada decisión de la entrega 1 que cambió en la entrega 2, lo que motivó el cambio (una observación del docente o una evidencia del propio proyecto), el cambio realizado y el ADR que lo registra. Las observaciones del docente son las que aparecen en la retroalimentación de TA-PFC-E1, identificadas con el número del criterio. Al final se indican las observaciones que no se aplicaron y por qué.
+
+\subsection{Decisiones de arquitectura que cambiaron}
+
+{\small
+\begin{longtable}{@{}p{3.0cm}p{4.0cm}p{4.9cm}p{1.6cm}@{}}
+\caption{Cambios de arquitectura entre E1 y E2}\\
+\toprule
+\textbf{Decisión de E1} & \textbf{Motivo} & \textbf{Cambio en E2} & \textbf{ADR} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Decisión de E1} & \textbf{Motivo} & \textbf{Cambio en E2} & \textbf{ADR} \\
+\midrule
+\endhead
+Esqueleto de dos servicios escritos en Python con la librería estándar. &
+El backend de CHRSweb es Java. El grupo decidió mantener Java, y el ADR-003 lo registra con fecha 3 de diciembre. &
+Los cuatro servicios de la prueba de concepto usan Java 25, Spring Boot 4.1.3 y Maven, a partir de una plantilla común (\path|src/plantilla-java/|). &
+ADR-003 \\
+\addlinespace
+Sin servicio de autenticación. &
+RNF-02 exige identidad y rol en cada ruta que entrega datos sensibles. La clave privada del JWT no debe vivir en el componente que ven los clientes. &
+Servicio nuevo \texttt{identidad}: emite y renueva el JWT (RS256) y guarda usuarios y \emph{refresh tokens} en \texttt{db-identidad}. El gateway verifica con la clave pública. &
+ADR-003 \\
+\addlinespace
+RF-11 cubría solo el acceso por rol. &
+Para respaldar \texttt{auditoria} e \texttt{ia} hacen falta requisitos propios. &
+RF-11 se amplía y se incorporan RF-12 a RF-14 en una tabla aparte de requisitos de E2. &
+ADR-003 \\
+\addlinespace
+\texttt{convocatorias} avisaba a \texttt{notificaciones} por HTTP directo. &
+Evidencia de E1: con \texttt{notificaciones} detenido, la respuesta era \texttt{pendiente} y el aviso no se reenviaba (captura \path|03-tolerancia-a-fallos.png|). El docente recomendó preparar la cola de mensajes para que el aviso se reenvíe al recuperarse el servicio. &
+El aviso viaja por RabbitMQ: mensaje persistente con confirmación del broker, consumo con \emph{ack} manual, tres intentos y cola de fallidos (sección 19). &
+ADR-004 \\
+\addlinespace
+\texttt{convocatorias} guardaba los datos en memoria. &
+En el esqueleto de E1 las convocatorias eran un diccionario del proceso y se perdían al reiniciar. RNF-05 pide que los datos confirmados sobrevivan a un reinicio. &
+Tabla \texttt{convocatorias} en \texttt{db-convocatorias} (PostgreSQL 16), con migraciones de Flyway y \texttt{ddl-auto=validate}. Cada servicio con datos tiene su propia base. &
+ADR-003, ADR-005 \\
+\addlinespace
+Esqueleto con \texttt{docker-compose} dentro de la carpeta de los servicios, sin red ni orden de arranque definidos. &
+La contenerización de E2 necesita un solo compose con red, volúmenes, \emph{healthchecks} y orden de arranque. &
+\path|docker-compose.yml| en la raíz, con los siete contenedores en \emph{healthy} y \texttt{rabbitmq-init}, un \path|.env.example| sin valores, un directorio por servicio en \path|src/| y \path|api/| para el contrato (sección 21). &
+ADR-005 \\
+\addlinespace
+Cronograma de E2 en la semana 9. &
+El calendario del encuadre ubica E2 en la semana 6. &
+Se corrige el cronograma de la sección 13. &
+--- \\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{Observaciones del docente en E1 y qué se hizo}
+
+{\small
+\begin{longtable}{@{}p{1.7cm}p{4.0cm}p{6.0cm}p{2.0cm}@{}}
+\caption{Observaciones de la retroalimentación de TA-PFC-E1}\\
+\toprule
+\textbf{Criterio} & \textbf{Observación} & \textbf{Qué se hizo} & \textbf{Dónde} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Criterio} & \textbf{Observación} & \textbf{Qué se hizo} & \textbf{Dónde} \\
+\midrule
+\endhead
+2.1 & La justificación no usa cifras de los requisitos no funcionales ni discute los costos de distribuir. & El ADR-003 cita las metas de RNF-01, 02, 04, 05 y 07 y enumera los costos: más piezas que operar, una JVM por servicio, más llamadas de red, más pruebas de integración y datos repartidos. & ADR-003 \\
+\addlinespace
+3.3 & La evolución desde el bosquejo hasta el C4 apenas se explica. & Se explica en la sección 16, con el nuevo bosquejo a mano de la descomposición. & Sección 16 \\
+\addlinespace
+1.1 & Falta un apartado propio del esqueleto funcional. & La sección 26 describe la prueba de concepto y lo observado al ejecutarla, con la lista de lo que no se probó. & Sección 26 \\
+\addlinespace
+1.1 & La tabla de aportes está mezclada con la declaración de IA. & Cada integrante entrega la tabla de aportes y la declaración de IA en archivos separados, y se ensamblan como tablas distintas. & Sección 14 \\
+\addlinespace
+4.3 & Los borradores de los ADR los redactó la IA. & Los ADR-003 a ADR-005 los redacta Eduardo. Cada integrante declara en su archivo de IA qué uso hizo y cómo lo verificó. & ADR, sección 14 \\
+\addlinespace
+5.1 & El documento compila con 18 desbordes de línea (\emph{Overfull}). & Cada sección nueva se compila y se revisa que no genere \emph{Overfull}. El documento completo se vuelve a compilar desde un clon limpio al integrar. & Sección 13 \\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{Observaciones que no se aplicaron}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Cifras de las entrevistas (criterio 3.1).} El docente señaló que el levantamiento no obtuvo cifras de tiempos ni de postulantes. E2 no incluye un nuevo levantamiento, y no se inventan cifras. La observación queda sin aplicar.
+  \item \textbf{Metas de los RNF (criterio 3.2).} Las metas siguen siendo propuestas del equipo, porque no hay un levantamiento nuevo que las respalde. El ADR-003 lo declara y señala que ninguna se midió.
+  \item \textbf{Trabajos relacionados (criterio 4.2).} No se cambió el análisis de los estudios relacionados de E1 más allá de lo que incorpore la lista de referencias de E2.
+\end{itemize}
