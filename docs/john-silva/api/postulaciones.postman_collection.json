@@ -1,0 +1,2651 @@
+{
+  "info": {
+    "_postman_id": "c500bde3-7ada-546f-99d6-2ff26a9f0796",
+    "name": "GA-TL-03 - API de postulaciones del SSDC (John Silva)",
+    "description": "Cinco operaciones del contrato api/openapi.yaml. Usa las variables de entorno baseUrl y token. Los ejemplos de solicitud y respuesta son los del contrato.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Enviar una postulación con la hoja de vida en PDF",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/postulaciones",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "postulaciones"
+          ]
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "convocatoriaId",
+              "value": "3",
+              "type": "text"
+            },
+            {
+              "key": "nombreCompleto",
+              "value": "Carlos Andrés Mendoza Vera",
+              "type": "text"
+            },
+            {
+              "key": "correoContacto",
+              "value": "carlos.mendoza@example.com",
+              "type": "text"
+            },
+            {
+              "key": "tituloCuartoNivel",
+              "value": "Magíster en Tecnologías de la Información",
+              "type": "text"
+            },
+            {
+              "key": "aniosExperienciaDocente",
+              "value": "4",
+              "type": "text"
+            },
+            {
+              "key": "archivo",
+              "type": "file",
+              "src": "hoja_de_vida_mendoza.pdf"
+            }
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "201 Postulación creada",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "3",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "Carlos Andrés Mendoza Vera",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "carlos.mendoza@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Tecnologías de la Información",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "4",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "hoja_de_vida_mendoza.pdf"
+                }
+              ]
+            }
+          },
+          "status": "Created",
+          "code": 201,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Location",
+              "value": "/api/v1/postulaciones/318"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"id\": 318,\n  \"convocatoriaId\": 3,\n  \"postulante\": {\n    \"id\": \"3b8f6c1e-7d42-4a0b-9c55-2e1f0a6d8b97\",\n    \"nombreCompleto\": \"Carlos Andrés Mendoza Vera\",\n    \"correo\": \"carlos.mendoza@example.com\"\n  },\n  \"tituloCuartoNivel\": \"Magíster en Tecnologías de la Información\",\n  \"aniosExperienciaDocente\": 4,\n  \"estado\": \"recibida\",\n  \"fechaEnvio\": \"2026-12-03T09:42:10Z\",\n  \"hojaDeVida\": {\n    \"nombreArchivo\": \"hoja_de_vida_mendoza.pdf\",\n    \"tamanioBytes\": 356120,\n    \"urlDescarga\": \"https://storage.example.com/postulaciones/318/hoja_de_vida_mendoza.pdf?firma=7c1a9e\",\n    \"venceEn\": \"2026-12-03T10:42:10Z\"\n  }\n}"
+        },
+        {
+          "name": "400 La solicitud no se puede leer (JSON roto, multipart sin delimitador, URL mal codificad",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "3",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "Carlos Andrés Mendoza Vera",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "carlos.mendoza@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Tecnologías de la Información",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "4",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "hoja_de_vida_mendoza.pdf"
+                }
+              ]
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/solicitud-malformada\",\n  \"title\": \"Solicitud mal formada\",\n  \"status\": 400,\n  \"detail\": \"El cuerpo de la solicitud no se puede leer.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "401 Falta el token (`/errores/no-autenticado`) o está vencido o mal firmado (`/errores/tok",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "3",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "Carlos Andrés Mendoza Vera",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "carlos.mendoza@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Tecnologías de la Información",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "4",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "hoja_de_vida_mendoza.pdf"
+                }
+              ]
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/no-autenticado\",\n  \"title\": \"No autenticado\",\n  \"status\": 401,\n  \"detail\": \"Falta el token de acceso.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "403 El rol no puede usar la ruta, o la postulación es de otra persona",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "3",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "Carlos Andrés Mendoza Vera",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "carlos.mendoza@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Tecnologías de la Información",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "4",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "hoja_de_vida_mendoza.pdf"
+                }
+              ]
+            }
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/prohibido\",\n  \"title\": \"Acceso prohibido\",\n  \"status\": 403,\n  \"detail\": \"Su rol no tiene acceso a este recurso.\",\n  \"instance\": \"/api/v1/postulaciones/318\"\n}"
+        },
+        {
+          "name": "404 La postulación, o la convocatoria a la que se postula, no existe",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "3",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "Carlos Andrés Mendoza Vera",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "carlos.mendoza@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Tecnologías de la Información",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "4",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "hoja_de_vida_mendoza.pdf"
+                }
+              ]
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/no-encontrado\",\n  \"title\": \"No encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe la postulación 318.\",\n  \"instance\": \"/api/v1/postulaciones/318\"\n}"
+        },
+        {
+          "name": "409 El postulante ya tiene una postulación en esa convocatoria",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "3",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "Carlos Andrés Mendoza Vera",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "carlos.mendoza@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Tecnologías de la Información",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "4",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "hoja_de_vida_mendoza.pdf"
+                }
+              ]
+            }
+          },
+          "status": "Conflict",
+          "code": 409,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/postulacion-duplicada\",\n  \"title\": \"Postulación duplicada\",\n  \"status\": 409,\n  \"detail\": \"Ya existe una postulación suya en la convocatoria 3.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "422 Algún campo o parámetro no cumple las reglas del esquema",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "3",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "Carlos Andrés Mendoza Vera",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "carlos.mendoza@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Tecnologías de la Información",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "4",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "hoja_de_vida_mendoza.pdf"
+                }
+              ]
+            }
+          },
+          "status": "Unprocessable Entity",
+          "code": 422,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/validacion\",\n  \"title\": \"Datos inválidos\",\n  \"status\": 422,\n  \"detail\": \"La solicitud tiene campos inválidos.\",\n  \"instance\": \"/api/v1/postulaciones\",\n  \"errores\": [\n    {\n      \"campo\": \"correoContacto\",\n      \"motivo\": \"debe ser un correo válido\"\n    }\n  ]\n}"
+        },
+        {
+          "name": "429 Demasiadas solicitudes en poco tiempo",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "3",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "Carlos Andrés Mendoza Vera",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "carlos.mendoza@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Tecnologías de la Información",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "4",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "hoja_de_vida_mendoza.pdf"
+                }
+              ]
+            }
+          },
+          "status": "Too Many Requests",
+          "code": 429,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Retry-After",
+              "value": "5"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/limite-superado\",\n  \"title\": \"Límite de solicitudes superado\",\n  \"status\": 429,\n  \"detail\": \"Superó el límite de solicitudes por minuto.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "500 Falla inesperada del servicio",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "3",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "Carlos Andrés Mendoza Vera",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "carlos.mendoza@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Tecnologías de la Información",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "4",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "hoja_de_vida_mendoza.pdf"
+                }
+              ]
+            }
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Error interno del servidor\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error interno.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "503 El servicio no responde a tiempo, el circuito del gateway está abierto",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "3",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "Carlos Andrés Mendoza Vera",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "carlos.mendoza@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Tecnologías de la Información",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "4",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "hoja_de_vida_mendoza.pdf"
+                }
+              ]
+            }
+          },
+          "status": "Service Unavailable",
+          "code": 503,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Retry-After",
+              "value": "5"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/servicio-no-disponible\",\n  \"title\": \"Servicio no disponible\",\n  \"status\": 503,\n  \"detail\": \"El servicio postulaciones no responde. Intente de nuevo en unos segundos.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Listar las postulaciones",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/postulaciones?page=1&size=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "postulaciones"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1",
+              "disabled": false
+            },
+            {
+              "key": "size",
+              "value": "10",
+              "disabled": false
+            },
+            {
+              "key": "convocatoriaId",
+              "value": "3",
+              "disabled": true
+            },
+            {
+              "key": "estado",
+              "value": "recibida",
+              "disabled": true
+            }
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "200 Página de postulaciones",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones?page=1&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "disabled": false
+                },
+                {
+                  "key": "convocatoriaId",
+                  "value": "3",
+                  "disabled": true
+                },
+                {
+                  "key": "estado",
+                  "value": "recibida",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"items\": [\n    {\n      \"id\": 318,\n      \"convocatoriaId\": 3,\n      \"postulante\": {\n        \"id\": \"3b8f6c1e-7d42-4a0b-9c55-2e1f0a6d8b97\",\n        \"nombreCompleto\": \"Carlos Andrés Mendoza Vera\",\n        \"correo\": \"carlos.mendoza@example.com\"\n      },\n      \"tituloCuartoNivel\": \"Magíster en Tecnologías de la Información\",\n      \"aniosExperienciaDocente\": 4,\n      \"estado\": \"recibida\",\n      \"fechaEnvio\": \"2026-12-03T09:42:10Z\",\n      \"hojaDeVida\": {\n        \"nombreArchivo\": \"hoja_de_vida_mendoza.pdf\",\n        \"tamanioBytes\": 356120,\n        \"urlDescarga\": \"https://storage.example.com/postulaciones/318/hoja_de_vida_mendoza.pdf?firma=7c1a9e\",\n        \"venceEn\": \"2026-12-03T10:42:10Z\"\n      }\n    }\n  ],\n  \"page\": 1,\n  \"size\": 10,\n  \"total\": 1\n}"
+        },
+        {
+          "name": "400 La solicitud no se puede leer (JSON roto, multipart sin delimitador, URL mal codificad",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones?page=1&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "disabled": false
+                },
+                {
+                  "key": "convocatoriaId",
+                  "value": "3",
+                  "disabled": true
+                },
+                {
+                  "key": "estado",
+                  "value": "recibida",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/solicitud-malformada\",\n  \"title\": \"Solicitud mal formada\",\n  \"status\": 400,\n  \"detail\": \"El cuerpo de la solicitud no se puede leer.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "401 Falta el token (`/errores/no-autenticado`) o está vencido o mal firmado (`/errores/tok",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones?page=1&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "disabled": false
+                },
+                {
+                  "key": "convocatoriaId",
+                  "value": "3",
+                  "disabled": true
+                },
+                {
+                  "key": "estado",
+                  "value": "recibida",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/no-autenticado\",\n  \"title\": \"No autenticado\",\n  \"status\": 401,\n  \"detail\": \"Falta el token de acceso.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "404 El filtro `convocatoriaId` no corresponde a ninguna convocatoria",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones?page=1&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "disabled": false
+                },
+                {
+                  "key": "convocatoriaId",
+                  "value": "3",
+                  "disabled": true
+                },
+                {
+                  "key": "estado",
+                  "value": "recibida",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/no-encontrado\",\n  \"title\": \"No encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe la convocatoria 99.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "422 Algún parámetro de consulta no es válido",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones?page=1&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "disabled": false
+                },
+                {
+                  "key": "convocatoriaId",
+                  "value": "3",
+                  "disabled": true
+                },
+                {
+                  "key": "estado",
+                  "value": "recibida",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "status": "Unprocessable Entity",
+          "code": 422,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/validacion\",\n  \"title\": \"Datos inválidos\",\n  \"status\": 422,\n  \"detail\": \"La solicitud tiene campos inválidos.\",\n  \"instance\": \"/api/v1/postulaciones\",\n  \"errores\": [\n    {\n      \"campo\": \"size\",\n      \"motivo\": \"debe ser menor o igual a 50\"\n    }\n  ]\n}"
+        },
+        {
+          "name": "429 Demasiadas solicitudes en poco tiempo",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones?page=1&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "disabled": false
+                },
+                {
+                  "key": "convocatoriaId",
+                  "value": "3",
+                  "disabled": true
+                },
+                {
+                  "key": "estado",
+                  "value": "recibida",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "status": "Too Many Requests",
+          "code": 429,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Retry-After",
+              "value": "5"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/limite-superado\",\n  \"title\": \"Límite de solicitudes superado\",\n  \"status\": 429,\n  \"detail\": \"Superó el límite de solicitudes por minuto.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "500 Falla inesperada del servicio",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones?page=1&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "disabled": false
+                },
+                {
+                  "key": "convocatoriaId",
+                  "value": "3",
+                  "disabled": true
+                },
+                {
+                  "key": "estado",
+                  "value": "recibida",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Error interno del servidor\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error interno.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "503 El servicio no responde a tiempo, el circuito del gateway está abierto",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones?page=1&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "disabled": false
+                },
+                {
+                  "key": "convocatoriaId",
+                  "value": "3",
+                  "disabled": true
+                },
+                {
+                  "key": "estado",
+                  "value": "recibida",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "status": "Service Unavailable",
+          "code": 503,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Retry-After",
+              "value": "5"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/servicio-no-disponible\",\n  \"title\": \"Servicio no disponible\",\n  \"status\": 503,\n  \"detail\": \"El servicio postulaciones no responde. Intente de nuevo en unos segundos.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Consultar una postulación por su identificador",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/postulaciones/318",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "postulaciones",
+            "318"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "200 Postulación encontrada",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"id\": 318,\n  \"convocatoriaId\": 3,\n  \"postulante\": {\n    \"id\": \"3b8f6c1e-7d42-4a0b-9c55-2e1f0a6d8b97\",\n    \"nombreCompleto\": \"Carlos Andrés Mendoza Vera\",\n    \"correo\": \"carlos.mendoza@example.com\"\n  },\n  \"tituloCuartoNivel\": \"Magíster en Tecnologías de la Información\",\n  \"aniosExperienciaDocente\": 4,\n  \"estado\": \"en_revision\",\n  \"fechaEnvio\": \"2026-12-03T09:42:10Z\",\n  \"hojaDeVida\": {\n    \"nombreArchivo\": \"hoja_de_vida_mendoza.pdf\",\n    \"tamanioBytes\": 356120,\n    \"urlDescarga\": \"https://storage.example.com/postulaciones/318/hoja_de_vida_mendoza.pdf?firma=7c1a9e\",\n    \"venceEn\": \"2026-12-03T10:42:10Z\"\n  }\n}"
+        },
+        {
+          "name": "400 La solicitud no se puede leer (JSON roto, multipart sin delimitador, URL mal codificad",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318"
+              ]
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/solicitud-malformada\",\n  \"title\": \"Solicitud mal formada\",\n  \"status\": 400,\n  \"detail\": \"El cuerpo de la solicitud no se puede leer.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "401 Falta el token (`/errores/no-autenticado`) o está vencido o mal firmado (`/errores/tok",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318"
+              ]
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/no-autenticado\",\n  \"title\": \"No autenticado\",\n  \"status\": 401,\n  \"detail\": \"Falta el token de acceso.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "403 El rol no puede usar la ruta, o la postulación es de otra persona",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318"
+              ]
+            }
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/prohibido\",\n  \"title\": \"Acceso prohibido\",\n  \"status\": 403,\n  \"detail\": \"Su rol no tiene acceso a este recurso.\",\n  \"instance\": \"/api/v1/postulaciones/318\"\n}"
+        },
+        {
+          "name": "404 La postulación, o la convocatoria a la que se postula, no existe",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318"
+              ]
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/no-encontrado\",\n  \"title\": \"No encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe la postulación 318.\",\n  \"instance\": \"/api/v1/postulaciones/318\"\n}"
+        },
+        {
+          "name": "422 Algún campo o parámetro no cumple las reglas del esquema",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318"
+              ]
+            }
+          },
+          "status": "Unprocessable Entity",
+          "code": 422,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/validacion\",\n  \"title\": \"Datos inválidos\",\n  \"status\": 422,\n  \"detail\": \"La solicitud tiene campos inválidos.\",\n  \"instance\": \"/api/v1/postulaciones\",\n  \"errores\": [\n    {\n      \"campo\": \"correoContacto\",\n      \"motivo\": \"debe ser un correo válido\"\n    }\n  ]\n}"
+        },
+        {
+          "name": "429 Demasiadas solicitudes en poco tiempo",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318"
+              ]
+            }
+          },
+          "status": "Too Many Requests",
+          "code": 429,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Retry-After",
+              "value": "5"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/limite-superado\",\n  \"title\": \"Límite de solicitudes superado\",\n  \"status\": 429,\n  \"detail\": \"Superó el límite de solicitudes por minuto.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "500 Falla inesperada del servicio",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318"
+              ]
+            }
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Error interno del servidor\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error interno.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "503 El servicio no responde a tiempo, el circuito del gateway está abierto",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318"
+              ]
+            }
+          },
+          "status": "Service Unavailable",
+          "code": 503,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Retry-After",
+              "value": "5"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/servicio-no-disponible\",\n  \"title\": \"Servicio no disponible\",\n  \"status\": 503,\n  \"detail\": \"El servicio postulaciones no responde. Intente de nuevo en unos segundos.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Reemplazar el estado de una postulación",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/postulaciones/318/estado",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "postulaciones",
+            "318",
+            "estado"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"La hoja de vida está completa y cumple los requisitos mínimos.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "200 Estado reemplazado",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318",
+                "estado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"La hoja de vida está completa y cumple los requisitos mínimos.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"id\": 318,\n  \"convocatoriaId\": 3,\n  \"postulante\": {\n    \"id\": \"3b8f6c1e-7d42-4a0b-9c55-2e1f0a6d8b97\",\n    \"nombreCompleto\": \"Carlos Andrés Mendoza Vera\",\n    \"correo\": \"carlos.mendoza@example.com\"\n  },\n  \"tituloCuartoNivel\": \"Magíster en Tecnologías de la Información\",\n  \"aniosExperienciaDocente\": 4,\n  \"estado\": \"en_revision\",\n  \"fechaEnvio\": \"2026-12-03T09:42:10Z\",\n  \"hojaDeVida\": {\n    \"nombreArchivo\": \"hoja_de_vida_mendoza.pdf\",\n    \"tamanioBytes\": 356120,\n    \"urlDescarga\": \"https://storage.example.com/postulaciones/318/hoja_de_vida_mendoza.pdf?firma=7c1a9e\",\n    \"venceEn\": \"2026-12-03T10:42:10Z\"\n  }\n}"
+        },
+        {
+          "name": "400 La solicitud no se puede leer (JSON roto, multipart sin delimitador, URL mal codificad",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318",
+                "estado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"La hoja de vida está completa y cumple los requisitos mínimos.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/solicitud-malformada\",\n  \"title\": \"Solicitud mal formada\",\n  \"status\": 400,\n  \"detail\": \"El cuerpo de la solicitud no se puede leer.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "401 Falta el token (`/errores/no-autenticado`) o está vencido o mal firmado (`/errores/tok",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318",
+                "estado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"La hoja de vida está completa y cumple los requisitos mínimos.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/no-autenticado\",\n  \"title\": \"No autenticado\",\n  \"status\": 401,\n  \"detail\": \"Falta el token de acceso.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "403 El rol no puede usar la ruta, o la postulación es de otra persona",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318",
+                "estado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"La hoja de vida está completa y cumple los requisitos mínimos.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/prohibido\",\n  \"title\": \"Acceso prohibido\",\n  \"status\": 403,\n  \"detail\": \"Su rol no tiene acceso a este recurso.\",\n  \"instance\": \"/api/v1/postulaciones/318\"\n}"
+        },
+        {
+          "name": "404 La postulación, o la convocatoria a la que se postula, no existe",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318",
+                "estado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"La hoja de vida está completa y cumple los requisitos mínimos.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/no-encontrado\",\n  \"title\": \"No encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe la postulación 318.\",\n  \"instance\": \"/api/v1/postulaciones/318\"\n}"
+        },
+        {
+          "name": "409 El nuevo estado no es el siguiente en el orden definido",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318",
+                "estado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"La hoja de vida está completa y cumple los requisitos mínimos.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Conflict",
+          "code": 409,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/transicion-invalida\",\n  \"title\": \"Transición de estado inválida\",\n  \"status\": 409,\n  \"detail\": \"No se puede pasar de recibida a evaluada.\",\n  \"instance\": \"/api/v1/postulaciones/318/estado\"\n}"
+        },
+        {
+          "name": "422 Algún campo o parámetro no cumple las reglas del esquema",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318",
+                "estado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"La hoja de vida está completa y cumple los requisitos mínimos.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Unprocessable Entity",
+          "code": 422,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/validacion\",\n  \"title\": \"Datos inválidos\",\n  \"status\": 422,\n  \"detail\": \"La solicitud tiene campos inválidos.\",\n  \"instance\": \"/api/v1/postulaciones\",\n  \"errores\": [\n    {\n      \"campo\": \"correoContacto\",\n      \"motivo\": \"debe ser un correo válido\"\n    }\n  ]\n}"
+        },
+        {
+          "name": "429 Demasiadas solicitudes en poco tiempo",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318",
+                "estado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"La hoja de vida está completa y cumple los requisitos mínimos.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Too Many Requests",
+          "code": 429,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Retry-After",
+              "value": "5"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/limite-superado\",\n  \"title\": \"Límite de solicitudes superado\",\n  \"status\": 429,\n  \"detail\": \"Superó el límite de solicitudes por minuto.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "500 Falla inesperada del servicio",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318",
+                "estado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"La hoja de vida está completa y cumple los requisitos mínimos.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Error interno del servidor\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error interno.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "503 El servicio no responde a tiempo, el circuito del gateway está abierto",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318",
+                "estado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"La hoja de vida está completa y cumple los requisitos mínimos.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Service Unavailable",
+          "code": 503,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Retry-After",
+              "value": "5"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/servicio-no-disponible\",\n  \"title\": \"Servicio no disponible\",\n  \"status\": 503,\n  \"detail\": \"El servicio postulaciones no responde. Intente de nuevo en unos segundos.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Listar los cambios de estado de una postulación",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/postulaciones/318/historial",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "postulaciones",
+            "318",
+            "historial"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1",
+              "disabled": true
+            },
+            {
+              "key": "size",
+              "value": "10",
+              "disabled": true
+            }
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "200 Página del historial",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318/historial",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318",
+                "historial"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"items\": [\n    {\n      \"estadoAnterior\": \"recibida\",\n      \"estado\": \"en_revision\",\n      \"fecha\": \"2026-12-04T14:05:00Z\",\n      \"responsable\": \"Coordinación de la carrera de Software\",\n      \"motivo\": \"La hoja de vida está completa y cumple los requisitos mínimos.\"\n    },\n    {\n      \"estado\": \"recibida\",\n      \"fecha\": \"2026-12-03T09:42:10Z\",\n      \"responsable\": \"Sistema\"\n    }\n  ],\n  \"page\": 1,\n  \"size\": 10,\n  \"total\": 2\n}"
+        },
+        {
+          "name": "400 La solicitud no se puede leer (JSON roto, multipart sin delimitador, URL mal codificad",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318/historial",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318",
+                "historial"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/solicitud-malformada\",\n  \"title\": \"Solicitud mal formada\",\n  \"status\": 400,\n  \"detail\": \"El cuerpo de la solicitud no se puede leer.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "401 Falta el token (`/errores/no-autenticado`) o está vencido o mal firmado (`/errores/tok",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318/historial",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318",
+                "historial"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/no-autenticado\",\n  \"title\": \"No autenticado\",\n  \"status\": 401,\n  \"detail\": \"Falta el token de acceso.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "403 El rol no puede usar la ruta, o la postulación es de otra persona",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318/historial",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318",
+                "historial"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/prohibido\",\n  \"title\": \"Acceso prohibido\",\n  \"status\": 403,\n  \"detail\": \"Su rol no tiene acceso a este recurso.\",\n  \"instance\": \"/api/v1/postulaciones/318\"\n}"
+        },
+        {
+          "name": "404 La postulación, o la convocatoria a la que se postula, no existe",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318/historial",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318",
+                "historial"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/no-encontrado\",\n  \"title\": \"No encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe la postulación 318.\",\n  \"instance\": \"/api/v1/postulaciones/318\"\n}"
+        },
+        {
+          "name": "422 Algún campo o parámetro no cumple las reglas del esquema",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318/historial",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318",
+                "historial"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "status": "Unprocessable Entity",
+          "code": 422,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/validacion\",\n  \"title\": \"Datos inválidos\",\n  \"status\": 422,\n  \"detail\": \"La solicitud tiene campos inválidos.\",\n  \"instance\": \"/api/v1/postulaciones\",\n  \"errores\": [\n    {\n      \"campo\": \"correoContacto\",\n      \"motivo\": \"debe ser un correo válido\"\n    }\n  ]\n}"
+        },
+        {
+          "name": "429 Demasiadas solicitudes en poco tiempo",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318/historial",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318",
+                "historial"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "status": "Too Many Requests",
+          "code": 429,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Retry-After",
+              "value": "5"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/limite-superado\",\n  \"title\": \"Límite de solicitudes superado\",\n  \"status\": 429,\n  \"detail\": \"Superó el límite de solicitudes por minuto.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "500 Falla inesperada del servicio",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318/historial",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318",
+                "historial"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Error interno del servidor\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error interno.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "503 El servicio no responde a tiempo, el circuito del gateway está abierto",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/318/historial",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "318",
+                "historial"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "status": "Service Unavailable",
+          "code": 503,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Retry-After",
+              "value": "5"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/servicio-no-disponible\",\n  \"title\": \"Servicio no disponible\",\n  \"status\": 503,\n  \"detail\": \"El servicio postulaciones no responde. Intente de nuevo en unos segundos.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        }
+      ]
+    }
+  ]
+}
