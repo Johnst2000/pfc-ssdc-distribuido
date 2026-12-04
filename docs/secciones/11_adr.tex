@@ -28,3 +28,12 @@ Los registros completos están en \texttt{docs/adr/}, en Markdown. Cada uno tien
   \item[Razón] Con \texttt{identidad} fuera del gateway, la clave privada del JWT no queda en el componente que ven los clientes (RNF-02). \texttt{auditoria} guarda en un solo lugar los cinco datos de RNF-04. Una base por servicio, con migraciones de Flyway y \texttt{ddl-auto=validate}, acota el cambio de esquema a una base (R4).
   \item[Consecuencia] El diseño completo son 14 contenedores frente a 2 del monolito, cada servicio es una JVM propia (el consumo de memoria no se midió) y hacen falta pruebas de contrato contra \texttt{api/openapi.yaml}.
 \end{description}
+
+\subsection{ADR-004: resiliencia en el gateway y entrega de eventos}
+
+\begin{description}[leftmargin=!,labelwidth=3.6cm,style=nextline]
+  \item[Opciones] Resiliencia en el gateway con entrega fiable de eventos en el broker, resiliencia en cada servicio, o una malla de servicios con proxies auxiliares.
+  \item[Decisión] El gateway aplica a todas las rutas un plazo de 3 s por solicitud con los reintentos dentro, hasta 2 reintentos solo en \texttt{GET}, un circuit breaker por servicio destino y un límite de solicitudes. Los avisos van por RabbitMQ como mensajes persistentes, con confirmación del broker, tres intentos del consumidor y cola de fallidos.
+  \item[Razón] El plazo de 3 s es el máximo de RNF-07; si fuera por intento, el 503 podría tardar unos 9 s. Los \texttt{POST} no se reintentan para no ejecutar una orden dos veces. La cola evita que un aviso se pierda si \texttt{notificaciones} cae (R2). Los valores son de diseño y ninguno sale de una medición del equipo.
+  \item[Consecuencia] El gateway es una sola instancia y los reintentos ayudan poco con servicios lentos. El circuito abierto rechaza solicitudes válidas durante 15 s, y \texttt{notificaciones}, sin base de datos, puede duplicar un aviso tras reiniciarse. Las llamadas directas entre servicios, que en E2 no existen, tendrán que aplicar el mismo plazo.
+\end{description}

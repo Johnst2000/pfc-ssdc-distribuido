@@ -253,8 +253,8 @@ Eventos del diseño completo. Solo `convocatoria.publicada` se implementa en E2;
 
 | Mecanismo | Valor |
 |---|---|
-| Timeout hacia un servicio | 3 s |
-| Reintentos | solo en `GET`, hasta 2 más, con 200 ms de espera. Nunca en `POST` |
+| Plazo por solicitud | 3 s en total, reintentos incluidos (es el máximo de RNF-07). Cada intento usa el tiempo que queda del plazo |
+| Reintentos | solo en `GET`, hasta 2 más, con 200 ms de espera, dentro del plazo de 3 s. Nunca en `POST` |
 | Circuit breaker | por servicio destino. Abre tras 5 fallos en 30 s. Cuenta timeouts, errores de conexión y respuestas 5xx; los 4xx no cuentan. Con el circuito abierto responde 503 de inmediato. Tras 15 s deja pasar una solicitud de prueba |
 | Límite de solicitudes | 60 por minuto por IP; 10 por minuto en `/api/v1/auth/login` |
 | Qué ve el usuario | 503 con `servicio-no-disponible` y la cabecera `Retry-After`. Nunca un error genérico ni una operación dada por buena |
