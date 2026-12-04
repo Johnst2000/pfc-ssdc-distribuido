@@ -1,5 +1,5 @@
-# SSDC distribuido (E2). Broker, bases de datos, identidad, gateway y convocatorias en Java;
-# notificaciones sigue con el esqueleto de E1 hasta que se migre a Java.
+# SSDC distribuido (E2). Broker, bases de datos y los cuatro servicios (identidad, gateway,
+# convocatorias y notificaciones) en Java.
 # Los valores salen del archivo .env (copiar .env.example). Ningun secreto va en este archivo.
 services:
   rabbitmq:
@@ -110,19 +110,24 @@ services:
     ports:
       - "8000:8000"
     networks: [ssdc-red]
-    # Espera a identidad y convocatorias (seccion 9 del contrato). Notificaciones se agrega
-    # cuando este en Java (puerto 8003).
+    # Espera a los tres servicios de negocio (seccion 9 del contrato).
     depends_on:
       identidad:
         condition: service_healthy
       convocatorias:
         condition: service_healthy
+      notificaciones:
+        condition: service_healthy
 
   notificaciones:
     build: ./src/notificaciones
     container_name: ssdc-notificaciones
-    ports:
-      - "8082:8082"
+    environment:
+      PORT: 8003
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:?falta RABBITMQ_USER en .env}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?falta RABBITMQ_PASSWORD en .env}
     networks: [ssdc-red]
     depends_on:
       rabbitmq-init:
