@@ -1,27 +1,17 @@
-FROM python:3.12-slim AS builder
-
-WORKDIR /build
-COPY gateway/requirements.txt ./requirements.txt
-RUN pip wheel --no-cache-dir --wheel-dir /wheels -r requirements.txt
-
-FROM python:3.12-slim AS runtime
-
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PORT=8000
-
+# Etapa 1: compila con Maven y JDK 25.
+FROM maven:3-eclipse-temurin-25 AS build
 WORKDIR /app
-COPY --from=builder /wheels /wheels
-COPY gateway/requirements.txt ./requirements.txt
-RUN pip install --no-cache-dir --no-index --find-links=/wheels -r requirements.txt \
-    && rm -rf /wheels \
-    && useradd --create-home --uid 10001 app
+COPY pom.xml .
+COPY src ./src
+RUN mvn -q -B package -DskipTests
 
-COPY --chown=10001:10001 gateway/main.py .
-USER 10001
-
-EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
-
-CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# Etapa 2: solo el JRE, con un usuario sin privilegios.
+FROM eclipse-temurin:25-jre-alpine
+ENV PORT=8000
+RUN addgroup -S app && adduser -S app -G app
+WORKDIR /app
+COPY --from=build /app/target/app.jar app.jar
+USER app
+HEALTHCHECK --interval=10s --timeout=3s --retries=5 --start-period=30s \
+  CMD wget -q -O /dev/null http://localhost:${PORT}/health || exit 1
+ENTRYPOINT ["java", "-jar", "app.jar"]
