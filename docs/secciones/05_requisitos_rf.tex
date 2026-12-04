@@ -51,7 +51,7 @@ RF-10 & Como \textbf{Decano}, quiero registrar el envío del informe y su aproba
 Cada instancia guarda fecha y resultado; si se registra aprobación administrativa, el trámite queda pendiente de ratificación por el consejo. \\
 \midrule
 RF-11 & Como \textbf{administrador}, quiero que cada usuario acceda solo a lo que le corresponde según su rol, para proteger las evaluaciones y los documentos. &
-El postulante solo ve su propia postulación; solo el Decano y la Coordinadora pueden calificar y generar el informe. \\
+El postulante solo ve su propia postulación; solo el Decano y la Coordinadora pueden calificar y generar el informe. Se amplía en E2 (tabla~\ref{tab:rf-e2}). \\
 \bottomrule
 \end{longtable}
 }
@@ -59,7 +59,7 @@ El postulante solo ve su propia postulación; solo el Decano y la Coordinadora p
 \subsubsection{Trazabilidad con las entrevistas}
 
 {\small
-\begin{longtable}{@{}p{1.6cm}p{1.2cm}p{11.8cm}@{}}
+\begin{longtable}{@{}p{1.6cm}p{1.4cm}p{11.3cm}@{}}
 \caption{Relación entre requisitos funcionales y entrevistas}\\
 \toprule
 \textbf{RF} & \textbf{Fuente} & \textbf{Lo que dijo el entrevistado (resumen)} \\
@@ -80,6 +80,46 @@ RF-08 & C1 & \enquote{Se decide a partir del puntaje total}. \\
 RF-09 & D, C1 & Con los puntajes se elabora un acta y un informe; hoy hay que \enquote{generar el informe, escribirlo}. \\
 RF-10 & D & El informe pasa por el Consejo Directivo, el Consejo Académico y el Consejo Universitario; la rectora puede aprobar administrativamente y luego se ratifica. \\
 RF-11 & C1 & Se preguntó quiénes deben acceder: el Decano (evaluador) y el postulante (envío y seguimiento). \\
+\bottomrule
+\end{longtable}
+}
+
+\subsubsection{Requisitos incorporados en E2}
+
+Al dividir el sistema en servicios aparecieron capacidades que las entrevistas no
+mencionan, pero que CHRSweb ya tiene: la autenticación con tokens, la auditoría, la
+generación asistida con IA y la publicación de convocatorias con aviso. Para que
+ningún servicio quede sin requisito, se amplía RF-11 y se agregan RF-12 a RF-14. Su
+fuente es el repositorio \texttt{aldhair00/CHRSweb} (commit \texttt{86a238b}). La
+numeración RF-11 a RF-14 es la de este documento, no la del documento de Aplicaciones
+Web.
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{3.4cm}@{}}
+\caption{Requisitos incorporados en E2}\label{tab:rf-e2}\\
+\toprule
+\textbf{ID} & \textbf{Historia de usuario} & \textbf{Criterios de aceptación} & \textbf{Fuente en CHRSweb} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Historia de usuario} & \textbf{Criterios de aceptación} & \textbf{Fuente en CHRSweb} \\
+\midrule
+\endhead
+RF-11 (ampliado) & Como \textbf{usuario}, quiero iniciar sesión una vez y mantenerla mientras trabajo, para no ingresar mi clave en cada operación. &
+El inicio de sesión entrega un token de acceso de 15 minutos y uno de renovación de 7 días; el de renovación se usa una sola vez; sin token la respuesta es 401 y con un rol sin permiso, 403. &
+README, \enquote{Roles del sistema} y \enquote{Arquitectura de seguridad}; \nolinkurl{AuthController.java} \\
+\midrule
+RF-12 & Como \textbf{administrador}, quiero un registro de cada cambio de puntaje o de estado, para demostrar cómo se evaluó a cada postulante. &
+Cada cambio guarda responsable, fecha y hora, valor anterior, valor nuevo y motivo, con un hash SHA-256 que permite detectar si el registro se alteró después. &
+README, módulo 8 (Auditoría SHA-256); \nolinkurl{AuditoriaController.java}, \nolinkurl{IntegridadAuditoriaController.java} \\
+\midrule
+RF-13 & Como \textbf{revisor}, quiero que la IA proponga un borrador de la descripción de una convocatoria, para redactarla más rápido. &
+El texto propuesto no se publica sin la aprobación del revisor; si el proveedor de IA no responde, se informa con un error 503 y la descripción puede escribirse a mano. &
+README, \enquote{Inteligencia artificial implementada}; \nolinkurl{AiConvocatoriaController.java} \\
+\midrule
+RF-14 & Como \textbf{revisor}, quiero publicar una convocatoria y que se avise de su publicación, para que los interesados se enteren sin un correo manual. &
+Solo una convocatoria en borrador se publica; al publicarla se emite el aviso; si el aviso no puede enviarse, la convocatoria no cambia de estado y se informa con un error 503. &
+README, módulos 3 y 7; \nolinkurl{ConvocatoriaController.java}, \nolinkurl{NotificacionController.java} \\
 \bottomrule
 \end{longtable}
 }
