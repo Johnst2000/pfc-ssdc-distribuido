@@ -377,3 +377,17 @@ Registro de las sesiones de trabajo del equipo (fecha, integrantes presentes, de
 **Límite conocido:** si el commit de la base fallara justo después de publicar el evento, el evento ya habría salido. Un patrón outbox lo resolvería; queda como mejora.
 
 **Commits:** `76c61c9`, `47cbc37`, `9f1d1a3`.
+
+## 4 de diciembre de 2026 - Corrección de los 503 y del disyuntor del gateway
+
+**Registrado por:** Joseph Calderón Saltos
+**Presentes:** Joseph Calderón Saltos
+
+**Trabajo realizado**
+
+- Se corrigió el caso reportado por John. Cuando Convocatorias responde 503 `broker-no-disponible` al publicar, el gateway conserva ese error. Si el servicio no responde o el circuito está abierto, el gateway genera 503 `servicio-no-disponible` con `Retry-After`.
+- Se ajustó el disyuntor para abrir al acumular cinco fallos por servicio en 30 segundos, incluso si hubo respuestas exitosas entre ellos. Después de 15 segundos se permite un intento de prueba.
+- Se añadieron pruebas para el error de RabbitMQ y el disyuntor. Quedan por ejecutar las pruebas y repetir en Compose los dos casos de 503, medir el tiempo de respuesta y guardar las capturas.
+- Se usó Codex para revisar el contrato y preparar los cambios y las pruebas.
+
+**Commit:** `22d0a21` (Corrige los errores 503 y el disyuntor del gateway).
