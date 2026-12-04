@@ -1,0 +1,59 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage[margin=2cm]{geometry}
+\usepackage{array,booktabs,tabularx}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\m}[1]{\texttt{#1}}
+
+\begin{document}
+{\Large\bfseries Diseño de la API REST de Postulaciones}\par
+{\normalsize Calderón Saltos Joseph Alexander \enspace\textbar\enspace Equipo CHRS}\par
+{\small GA-TL-03 \enspace\textbar\enspace Aplicaciones Distribuidas (ISR-701) \enspace\textbar\enspace 7.º nivel, paralelo A}\par
+
+\section*{Decisiones de diseño}
+Postulaciones recibe la hoja de vida y permite seguir el trámite de selección docente del SSDC. El contrato OpenAPI 3.0.3 de \path{api/openapi.yaml} describe cinco operaciones planeadas para E3. El gateway es el punto de entrada.
+
+\m{/api/v1/postulaciones} identifica la colección y \m{\{id\}} distingue cada postulación. \m{GET} consulta datos, \m{POST} registra una postulación con un PDF mediante \m{multipart/form-data} y \m{PUT} cambia el estado. Los listados usan \m{page} desde 1 y \m{size} con 10 resultados por defecto y un máximo de 50. Las fechas se expresan en UTC. Las rutas usan JWT Bearer. Los permisos dependen del rol y de la titularidad de la postulación.
+
+\m{200} confirma una consulta o un cambio de estado. \m{201} confirma la creación y devuelve la URI en \m{Location}. Los errores usan \path{application/problem+json} con \m{type}, \m{title}, \m{status}, \m{detail} e \m{instance}. \m{400} corresponde a un mensaje mal formado y \m{422} a campos que incumplen el esquema. \m{401} indica un problema de autenticación y \m{403}, falta de permiso. \m{404} identifica un recurso inexistente, \m{409} un duplicado o una transición inválida, \m{429} el límite de solicitudes, \m{500} un error interno y \m{503} una dependencia no disponible (RNF-07).
+
+El listado devuelve \m{404} si se filtra por una convocatoria inexistente y \m{200} con una página vacía si la convocatoria existe y el filtro no encuentra postulaciones. El cambio de estado incluye un motivo para la auditoría (RNF-04).
+
+\section*{Trazabilidad funcional}
+{\small
+\begin{tabularx}{\linewidth}{@{}lp{5.9cm}Y@{}}
+\toprule
+\textbf{HTTP} & \textbf{Ruta bajo \m{/api/v1}} & \textbf{Requisito que atiende} \\
+\midrule
+POST & \m{/postulaciones} & RF-01. Recibe la hoja de vida en PDF y devuelve la fecha de envío. \\
+GET & \m{/postulaciones} & RF-02, RF-11. Lista las postulaciones de la convocatoria según los permisos. \\
+GET & \m{/postulaciones/\{id\}} & RF-02, RF-03, RF-11. Consulta el estado y permite acceder al documento según los permisos. \\
+PUT & \m{/postulaciones/\{id\}/estado} & RF-03, RF-11. Actualiza el estado con permiso de evaluador. \\
+GET & \m{/postulaciones/\{id\}/historial} & RF-03, RF-11. Consulta los cambios de estado con sus fechas. \\
+\bottomrule
+\end{tabularx}
+}
+
+\section*{Aportes y evidencias}
+{\small
+\begin{tabularx}{\linewidth}{@{}p{5.8cm}Y@{}}
+\toprule
+\textbf{Integrante} & \textbf{Aporte utilizado} \\
+\midrule
+Calderón Saltos Joseph Alexander & Colección y entorno de Postman (\href{https://github.com/Johnst2000/pfc-ssdc-distribuido/commit/bacefce}{\m{bacefce}}) y capturas de Swagger de esta entrega. \\
+Reinoso Vélez Eduardo David & Base de Postulaciones en el contrato general (\href{https://github.com/Johnst2000/pfc-ssdc-distribuido/commit/fe03462}{\m{fe03462}}). \\
+Herrera Barco Humberto Aldair & Requisitos funcionales del PFC usados en la trazabilidad. \\
+Silva Triviño John Jairo & Esqueleto de servicios y orquestación del PFC. \\
+\bottomrule
+\end{tabularx}
+}
+
+La primera imagen de \texttt{capturas/} muestra la validación en Swagger del 3 de diciembre de 2026 a las 20:00. Las demás muestran las cinco operaciones y ejemplos de respuesta. Se compararon las cinco solicitudes y los 46 ejemplos guardados en Postman con el contrato. Las respuestas guardadas corresponden al diseño del API.
+
+\textbf{Uso de inteligencia artificial.} Se usó ChatGPT (OpenAI) para adaptar el contrato base y ayudar con el codigo latex. Las capturas de Swagger corresponden a la sesión de Joseph.
+\end{document}
