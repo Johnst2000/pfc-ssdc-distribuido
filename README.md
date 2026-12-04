@@ -31,6 +31,14 @@ BITACORA.md          registro de las sesiones de trabajo
 README.md            este archivo
 ```
  
+## GA-TL-03: carpeta de cada integrante
+
+Actividad individual de la Semana 6. Cada integrante trabaja en su carpeta, con su propio README.
+
+| Integrante | Carpeta |
+|---|---|
+| Reinoso Vélez Eduardo David | `docs/eduardo-reinoso/` |
+ 
 ## Cómo compilar el documento
  
 - **Compilador:** pdfLaTeX con biblatex y biber (TeX Live o MiKTeX; paquetes: biblatex, csquotes, babel, tabularx, booktabs, graphicx).
