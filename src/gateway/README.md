@@ -13,8 +13,9 @@ Al iniciar, el gateway solicita la clave pública RS256 a identidad cada 2 segun
 - El plazo total de una solicitud es de 3 segundos, con reintentos incluidos.
 - Solo `GET` se reintenta, hasta dos veces, con 200 ms entre intentos.
 - Hay un circuit breaker por servicio destino: se abre al alcanzar cinco fallos en 30 segundos y queda abierto 15 segundos.
+- Después de los 15 segundos se admite un intento de prueba. Si falla, el circuito vuelve a abrirse.
 - El límite es 60 solicitudes por minuto por IP y 10 por minuto para login.
-- Los errores generados por el gateway usan `application/problem+json`; el 503 incluye `Retry-After`.
+- Si el destino no responde o el circuito está abierto, el gateway genera un 503 `servicio-no-disponible` con `Retry-After`. Al publicar, conserva el 503 `broker-no-disponible` que devuelve convocatorias y lo cuenta como fallo del destino.
 
 ## Construcción y ejecución
 
