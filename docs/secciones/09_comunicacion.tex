@@ -37,7 +37,7 @@ Al publicar una convocatoria ocurre lo siguiente:
   \item El cliente envía \texttt{POST /api/v1/convocatorias/\{id\}/publicar} al gateway con su token.
   \item El gateway verifica la firma, el emisor y la expiración del token, comprueba que el rol sea \texttt{REVISOR} o \texttt{ADMINISTRADOR} y reenvía la solicitud a \texttt{convocatorias} con las cabeceras \texttt{X-Usuario-Id} y \texttt{X-Usuario-Rol}.
   \item \texttt{convocatorias} marca la convocatoria como \emph{publicada} y publica en RabbitMQ el evento \texttt{ConvocatoriaPublicada} (clave \path|convocatoria.publicada|), como mensaje persistente y con confirmación del broker.
-  \item Si el broker no confirma, la convocatoria \emph{no cambia de estado} y la respuesta es 503 con el error \texttt{broker-no-disponible}. No se presenta como exitosa una operación que no se completó. Al llamar al gateway, el cliente recibe en realidad un 503 \texttt{servicio-no-disponible}: el gateway reemplaza toda respuesta 5xx de un servicio por su propio error (se observó el 4 de diciembre, sección 26).
+  \item Si el broker no confirma, la convocatoria \emph{no cambia de estado} y la respuesta es 503 con el error \texttt{broker-no-disponible}. No se presenta como exitosa una operación que no se completó. El gateway conserva ese error y se lo entrega al cliente, siempre que \texttt{convocatorias} responda dentro del plazo de 3 segundos; por eso \texttt{convocatorias} abre la conexión al broker con un plazo de 2 segundos (sección 26).
   \item \texttt{notificaciones} toma el evento de su cola y lo confirma (\emph{ack}) al procesarlo. Si falla, lo intenta tres veces con 1 segundo de espera; después lo rechaza sin reencolar y el mensaje pasa a la cola de fallidos.
 \end{enumerate}
 
@@ -87,7 +87,7 @@ Publicar la convocatoria 2 & Respuesta con \texttt{notificacion: enviada} y un a
 
 \subsection{Comportamiento observado en E2}
 
-Con \texttt{convocatorias} y \texttt{notificaciones} en Java y el aviso por RabbitMQ, el 4 de diciembre de 2026 se ejecutó el flujo completo por el gateway: login, listar, publicar la convocatoria 1 y consultar las notificaciones, donde apareció el aviso. Con \texttt{notificaciones} detenido, el gateway respondió 503 con \texttt{servicio-no-disponible}. Con RabbitMQ detenido, publicar también dio 503 y la convocatoria siguió en \texttt{borrador}. Los resultados y las capturas están en la sección 26, y el detalle de la cola, la confirmación y la cola de fallidos en la sección 19.
+Con \texttt{convocatorias} y \texttt{notificaciones} en Java y el aviso por RabbitMQ, el 4 de diciembre de 2026 se ejecutó el flujo completo por el gateway: login, listar, publicar la convocatoria 1 y consultar las notificaciones, donde apareció el aviso. Con \texttt{notificaciones} detenido, el gateway respondió 503 con \texttt{servicio-no-disponible}. Con RabbitMQ detenido, publicar dio 503 \texttt{broker-no-disponible} y la convocatoria siguió en \texttt{borrador}, después de corregir el gateway y el plazo de conexión de \texttt{convocatorias}. Los resultados y las capturas están en la sección 26, y el detalle de la cola, la confirmación y la cola de fallidos en la sección 19.
 
 \subsection{Interacciones del diagrama de contenedores}
 

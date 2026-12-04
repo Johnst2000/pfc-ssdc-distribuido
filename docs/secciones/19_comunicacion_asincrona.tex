@@ -39,7 +39,7 @@ Al publicar una convocatoria, el servicio construye el evento con el envoltorio 
 }
 \end{verbatim}
 
-Se envía con Spring AMQP como mensaje persistente, con el \texttt{eventId} también como identificador del mensaje, y se espera la confirmación del broker (\emph{publisher confirm}, hasta 3 segundos; la conexión se intenta durante 2 segundos como máximo). El orden dentro del servicio es deliberado:
+Se envía con Spring AMQP como mensaje persistente, con el \texttt{eventId} también como identificador del mensaje, y se espera la confirmación del broker (\emph{publisher confirm}, hasta 3 segundos). Antes se abre la conexión con un plazo duro de 2 segundos, para que el 503 llegue dentro del plazo de 3 segundos del gateway; con RabbitMQ detenido, la resolución del nombre tardó unos 4 segundos en fallar. El orden dentro del servicio es deliberado:
 
 \begin{enumerate}[leftmargin=*]
   \item Se bloquea la fila de la convocatoria y se comprueba que no esté ya publicada (si lo está, 409 \texttt{ya-publicada}).

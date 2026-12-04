@@ -1,4 +1,6 @@
 \section{Prueba de concepto de E2}
+\providecommand{\gh}[2]{\href{https://github.com/Johnst2000/pfc-ssdc-distribuido/#1}{#2}}
+\providecommand{\ghc}[1]{\gh{commit/#1}{\texttt{#1}}}
 \emergencystretch=3em
 
 Esta sección recoge lo que se ejecutó y observó con los cuatro servicios en Java dentro de Docker Compose. Todas las pruebas son del 4 de diciembre de 2026, hechas por John Silva Triviño en la máquina DESKTOP-H4C4SME con Docker Desktop y el repositorio clonado en su equipo. Las capturas están en la carpeta \texttt{evidencias/} y se citan por su nombre.
@@ -35,7 +37,9 @@ Listar con token & Dos convocatorias, ambas en \texttt{borrador}, \texttt{total}
 Publicar la convocatoria 1 & Respuesta con la convocatoria en estado \texttt{publicada} y \texttt{evento: publicado}. & \path|20-e2e-listar-y-publicar-con-token.png| \\
 Consultar las notificaciones & Un aviso \texttt{ConvocatoriaPublicada} de la convocatoria 1, con \texttt{recibidoEn} en UTC. & \path|21-e2e-notificacion-recibida.png| \\
 \texttt{notificaciones} detenido & El gateway responde 503 con el error \texttt{servicio-no-disponible} y la cabecera \texttt{Retry-After: 1}. & \path|22-e2e-503-notificaciones-detenido.png| \\
-RabbitMQ detenido, publicar la convocatoria 2 & El gateway responde 503 con \texttt{servicio-no-disponible} y \texttt{Retry-After: 1}. Al volver a consultar, la convocatoria 2 sigue en \texttt{borrador}. & \path|23-e2e-503-rabbitmq-detenido-por-gateway.png| \\
+RabbitMQ detenido, publicar la convocatoria 2 (primera ejecución) & El gateway responde 503 con \texttt{servicio-no-disponible} y \texttt{Retry-After: 1}. La convocatoria 2 sigue en \texttt{borrador}. & \path|23-e2e-503-rabbitmq-detenido-por-gateway.png| \\
+Lo mismo, tras corregir el gateway & Sigue el 503 \texttt{servicio-no-disponible}. & \path|24-e2e-503-servicio-no-disponible-tras-corregir-el-gateway.png| \\
+Lo mismo, tras corregir \texttt{convocatorias} & El gateway responde 503 con el error \texttt{broker-no-disponible} y el texto de \texttt{convocatorias}. La convocatoria 2 sigue en \texttt{borrador}. & \path|26-e2e-503-broker-no-disponible-corregido.png| \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -55,7 +59,7 @@ Estas pruebas se hicieron llamando a \texttt{convocatorias} por dentro de la red
 Publicar con el broker disponible & Estado \texttt{publicada}; en el panel, la cola \texttt{notificaciones.convocatoria-publicada} recibe el mensaje. & \path|08-convocatorias-evento-en-cola.png| \\
 Publicar una convocatoria ya publicada & Código 409; no se emite otro evento. & \path|09-convocatorias-503-sin-cambio-de-estado.png| \\
 Publicar con RabbitMQ detenido & Código 503. Al volver a consultar, la convocatoria sigue en \texttt{borrador}: el estado no cambió. & \path|09-convocatorias-503-sin-cambio-de-estado.png| \\
-Pruebas unitarias & 7 pruebas pasan con \texttt{mvn test}: publicar, 409, 404, broker caído sin cambio de estado, límites de paginación y cuerpo del evento. & \path|10-convocatorias-pruebas.png| \\
+Pruebas unitarias & 8 pruebas pasan con \texttt{mvn test}: publicar, 409, 404, broker caído sin cambio de estado, límites de paginación, cuerpo del evento y conexión que no llega a tiempo. & \path|25-convocatorias-pruebas-8.png| \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -81,12 +85,24 @@ Pruebas unitarias & 6 pruebas pasan: guardar y confirmar, ignorar un \texttt{eve
 \end{tabularx}
 \end{table}
 
+\subsection{Hallazgo: el 503 con RabbitMQ detenido}
+
+Al probar por el gateway con RabbitMQ detenido, el cliente recibió el error \path|servicio-no-disponible| y no el \path|broker-no-disponible| que fija el contrato. Se siguió así:
+
+\begin{enumerate}[leftmargin=*]
+  \item El gateway trataba toda respuesta 5xx de un servicio como una falla y la reemplazaba por su propio error. Joseph lo corrigió en el commit \ghc{22d0a21}: ahora conserva el error de \texttt{convocatorias} cuando es \texttt{broker-no-disponible}.
+  \item Al repetir la prueba con esa versión, el resultado fue el mismo (\path|24-e2e-503-servicio-no-disponible-tras-corregir-el-gateway.png|). Se llamó a \texttt{convocatorias} directamente y tardó unos 4,2 segundos en responder 503. Sus registros muestran el error \texttt{UnknownHostException: rabbitmq}, que aparece unos 4 segundos después de empezar a conectar. El plazo de conexión de 2 segundos no cubría la resolución del nombre, y el gateway, con su plazo total de 3 segundos, cortaba antes de recibir la respuesta.
+  \item \texttt{convocatorias} ahora abre la conexión al broker con un plazo duro de 2 segundos antes de enviar nada. Si no lo logra, responde 503 \texttt{broker-no-disponible} sin haber publicado el evento. Una prueba unitaria simula una conexión que tarda 3 segundos y comprueba que el 503 sale en menos de 1,5 segundos.
+  \item Con las dos correcciones, el mismo caso dio 503 \texttt{broker-no-disponible} por el gateway y la convocatoria 2 siguió en \texttt{borrador} (\path|26-e2e-503-broker-no-disponible-corregido.png|).
+\end{enumerate}
+
+No se midió cuánto tardó el gateway en responder en la última ejecución, así que no se afirma que cumpla el máximo de 3 segundos de RNF-07; solo se observó que el tipo de error y el estado son los correctos.
+
 \subsection{Qué no se probó}
 
 \begin{itemize}[leftmargin=*]
   \item \textbf{Tiempos de respuesta.} No se midió el percentil 95 de RNF-01 ni el plazo de 3 segundos de RNF-07. Se comprobó que el gateway responde 503 cuando el servicio no está, pero no cuánto tardó.
   \item \textbf{Roles.} La prueba usó solo el usuario \texttt{ADMINISTRADOR}, que \texttt{identidad} crea al arrancar. No se probó el 403 con un rol sin permiso para publicar.
-  \item \textbf{Error \texttt{broker-no-disponible} a través del gateway.} Con RabbitMQ detenido, \texttt{convocatorias} responde 503 (en la llamada directa solo se vio el código; el tipo \texttt{broker-no-disponible} lo cubre la prueba unitaria), pero el gateway trata toda respuesta 5xx de un servicio como una falla y contesta con su propio error \texttt{servicio-no-disponible}, cuyo texto dice que \texttt{convocatorias} no responde. El usuario recibe un 503 y la convocatoria no cambia de estado, pero el tipo \texttt{broker-no-disponible} solo se ve llamando a \texttt{convocatorias} directamente. Además, esas respuestas 5xx cuentan para abrir el circuit breaker de \texttt{convocatorias}. No se modificó el gateway; queda como diferencia entre el contrato y lo observado.
   \item \textbf{Un \texttt{eventId} repetido en el compose.} Esa situación está cubierta por una prueba unitaria; no se reprodujo publicando dos veces el mismo mensaje en el panel.
   \item \textbf{Reinicio de \texttt{notificaciones}.} Sus avisos están en memoria y se pierden al reiniciar el servicio; no se midió ni se mitigó en esta entrega.
   \item \textbf{Carga.} No se hizo la prueba de 50 sesiones concurrentes de RNF-01.
