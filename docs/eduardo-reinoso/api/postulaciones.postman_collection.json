@@ -1,0 +1,2053 @@
+{
+  "info": {
+    "_postman_id": "a57a18b3-88a9-48cd-81f3-c68b0db116f8",
+    "name": "GA-TL-03 - API de postulaciones (SSDC)",
+    "description": "Contrato del microservicio `postulaciones` del Sistema de Selección Docente y Convocatorias (SSDC)\nde la UTEQ. Atiende el envío de la hoja de vida en PDF, el listado de postulaciones, la consulta del\nestado de cada una y su historial de cambios.\n\n**Convenciones**\n- Autenticación: JWT RS256 en `Authorization: Bearer <token>`. El rol permitido de cada operación\n  se indica en `x-roles` (`POSTULANTE`, `EVALUADOR`, `REVISOR`, `ADMINISTRADOR`).\n- Errores: todas las rutas responden con `application/problem+json` (RFC 9457), con el mismo esquema.\n- Fechas y horas: ISO 8601, en UTC, con sufijo `Z`.\n- Paginación: `page` (desde 1) y `size` (por defecto 10, máximo 50).\n\n**Relación con otros servicios.** Al crear una postulación consulta al servicio `convocatorias` que la\nconvocatoria exista y esté publicada. `evaluacion` lee las postulaciones desde este mismo API.\n\nVariables de entorno: `baseUrl` (servidor) y `token` (JWT Bearer). Los ejemplos de respuesta son los del contrato `openapi.yaml`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "51543526"
+  },
+  "item": [
+    {
+      "name": "Enviar una postulación",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "convocatoriaId",
+              "value": "7",
+              "type": "text"
+            },
+            {
+              "key": "nombreCompleto",
+              "value": "Marcela Andrade Zambrano",
+              "type": "text"
+            },
+            {
+              "key": "correoContacto",
+              "value": "marcela.andrade@example.com",
+              "type": "text"
+            },
+            {
+              "key": "tituloCuartoNivel",
+              "value": "Magíster en Ingeniería de Software",
+              "type": "text"
+            },
+            {
+              "key": "aniosExperienciaDocente",
+              "value": "6",
+              "type": "text"
+            },
+            {
+              "key": "archivo",
+              "type": "file",
+              "contentType": "application/pdf",
+              "description": "Hoja de vida en PDF, hasta 5 MB. Elegir un archivo antes de enviar.",
+              "value": null
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/postulaciones",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "postulaciones"
+          ]
+        },
+        "description": "Enviar una postulación con su hoja de vida en PDF.\n\nCrea la postulación del usuario autenticado; su identificador sale del campo `sub` del token. Antes de\nguardar, consulta `GET /api/v1/convocatorias/{id}` al servicio `convocatorias`: si la convocatoria no\nexiste o no está `publicada`, responde 404; si `convocatorias` no responde, responde 503. La\npostulación nace en estado `recibida`.\n\nRoles permitidos: POSTULANTE."
+      },
+      "response": [
+        {
+          "name": "201 Created",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "7",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "Marcela Andrade Zambrano",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "marcela.andrade@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Ingeniería de Software",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "6",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "contentType": "application/pdf",
+                  "description": "Hoja de vida en PDF, hasta 5 MB. Elegir un archivo antes de enviar.",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            }
+          },
+          "status": "Created",
+          "code": 201,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Location",
+              "value": "/api/v1/postulaciones/1042"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"id\": 1042,\n  \"convocatoriaId\": 7,\n  \"postulante\": {\n    \"id\": \"6f1d2a52-3c1e-4b9a-8f0e-5a7d2c9b1e44\",\n    \"nombreCompleto\": \"Marcela Andrade Zambrano\",\n    \"correo\": \"marcela.andrade@example.com\"\n  },\n  \"tituloCuartoNivel\": \"Magíster en Ingeniería de Software\",\n  \"aniosExperienciaDocente\": 6,\n  \"estado\": \"recibida\",\n  \"fechaEnvio\": \"2026-12-02T15:15:30Z\",\n  \"hojaDeVida\": {\n    \"nombreArchivo\": \"hoja_de_vida_andrade.pdf\",\n    \"tamanioBytes\": 482311,\n    \"urlDescarga\": \"https://storage.example.com/postulaciones/1042/hoja_de_vida_andrade.pdf?token=abc123\",\n    \"venceEn\": \"2026-12-02T16:15:30Z\"\n  }\n}"
+        },
+        {
+          "name": "400 Bad Request",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "7",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "Marcela Andrade Zambrano",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "marcela.andrade@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Ingeniería de Software",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "6",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "contentType": "application/pdf",
+                  "description": "Hoja de vida en PDF, hasta 5 MB. Elegir un archivo antes de enviar.",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/validacion\",\n  \"title\": \"Datos inválidos\",\n  \"status\": 400,\n  \"detail\": \"La solicitud tiene campos inválidos.\",\n  \"instance\": \"/api/v1/postulaciones\",\n  \"errores\": [\n    {\n      \"campo\": \"archivo\",\n      \"motivo\": \"solo se aceptan archivos PDF de hasta 5 MB\"\n    }\n  ]\n}"
+        },
+        {
+          "name": "401 Unauthorized",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "7",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "Marcela Andrade Zambrano",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "marcela.andrade@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Ingeniería de Software",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "6",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "contentType": "application/pdf",
+                  "description": "Hoja de vida en PDF, hasta 5 MB. Elegir un archivo antes de enviar.",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/token-invalido\",\n  \"title\": \"Token inválido\",\n  \"status\": 401,\n  \"detail\": \"El token está vencido o no tiene una firma válida.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "403 Forbidden",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "7",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "Marcela Andrade Zambrano",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "marcela.andrade@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Ingeniería de Software",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "6",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "contentType": "application/pdf",
+                  "description": "Hoja de vida en PDF, hasta 5 MB. Elegir un archivo antes de enviar.",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            }
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/prohibido\",\n  \"title\": \"Acceso prohibido\",\n  \"status\": 403,\n  \"detail\": \"Su rol no tiene acceso a este recurso.\",\n  \"instance\": \"/api/v1/postulaciones/1042/estado\"\n}"
+        },
+        {
+          "name": "404 Not Found",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "7",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "Marcela Andrade Zambrano",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "marcela.andrade@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Ingeniería de Software",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "6",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "contentType": "application/pdf",
+                  "description": "Hoja de vida en PDF, hasta 5 MB. Elegir un archivo antes de enviar.",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/no-encontrado\",\n  \"title\": \"No encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe la postulación 9999.\",\n  \"instance\": \"/api/v1/postulaciones/9999\"\n}"
+        },
+        {
+          "name": "409 Conflict",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "7",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "Marcela Andrade Zambrano",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "marcela.andrade@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Ingeniería de Software",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "6",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "contentType": "application/pdf",
+                  "description": "Hoja de vida en PDF, hasta 5 MB. Elegir un archivo antes de enviar.",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            }
+          },
+          "status": "Conflict",
+          "code": 409,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/postulacion-duplicada\",\n  \"title\": \"Postulación duplicada\",\n  \"status\": 409,\n  \"detail\": \"Ya existe una postulación suya en la convocatoria 7.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "500 Internal Server Error",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "7",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "Marcela Andrade Zambrano",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "marcela.andrade@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Ingeniería de Software",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "6",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "contentType": "application/pdf",
+                  "description": "Hoja de vida en PDF, hasta 5 MB. Elegir un archivo antes de enviar.",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            }
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/error-interno\",\n  \"title\": \"Error interno\",\n  \"status\": 500,\n  \"detail\": \"El servicio no pudo completar la operación.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "503 Service Unavailable",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "7",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "Marcela Andrade Zambrano",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "marcela.andrade@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Ingeniería de Software",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "6",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "contentType": "application/pdf",
+                  "description": "Hoja de vida en PDF, hasta 5 MB. Elegir un archivo antes de enviar.",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            }
+          },
+          "status": "Service Unavailable",
+          "code": 503,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Retry-After",
+              "value": "5"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/servicio-no-disponible\",\n  \"title\": \"Servicio no disponible\",\n  \"status\": 503,\n  \"detail\": \"El servicio convocatorias no responde. Intente de nuevo en unos segundos.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Listar las postulaciones",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/postulaciones?page=1&size=10&convocatoriaId=7&estado=recibida",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "postulaciones"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "size",
+              "value": "10"
+            },
+            {
+              "key": "convocatoriaId",
+              "value": "7"
+            },
+            {
+              "key": "estado",
+              "value": "recibida"
+            }
+          ]
+        },
+        "description": "Listar las postulaciones.\n\nDevuelve una página de postulaciones, de la más reciente a la más antigua. Si el rol es `POSTULANTE`,\nsolo ve las suyas; los demás roles ven todas. Si `convocatoriaId` no\ncorresponde a una convocatoria existente, responde 404.\n\nRoles permitidos: ADMINISTRADOR, REVISOR, EVALUADOR, POSTULANTE."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones?page=1&size=10&convocatoriaId=7&estado=recibida",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "convocatoriaId",
+                  "value": "7"
+                },
+                {
+                  "key": "estado",
+                  "value": "recibida"
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"items\": [\n    {\n      \"id\": 1042,\n      \"convocatoriaId\": 7,\n      \"postulante\": {\n        \"id\": \"6f1d2a52-3c1e-4b9a-8f0e-5a7d2c9b1e44\",\n        \"nombreCompleto\": \"Marcela Andrade Zambrano\",\n        \"correo\": \"marcela.andrade@example.com\"\n      },\n      \"tituloCuartoNivel\": \"Magíster en Ingeniería de Software\",\n      \"aniosExperienciaDocente\": 6,\n      \"estado\": \"recibida\",\n      \"fechaEnvio\": \"2026-12-02T15:15:30Z\",\n      \"hojaDeVida\": {\n        \"nombreArchivo\": \"hoja_de_vida_andrade.pdf\",\n        \"tamanioBytes\": 482311,\n        \"urlDescarga\": \"https://storage.example.com/postulaciones/1042/hoja_de_vida_andrade.pdf?token=abc123\",\n        \"venceEn\": \"2026-12-02T16:15:30Z\"\n      }\n    }\n  ],\n  \"page\": 1,\n  \"size\": 10,\n  \"total\": 1\n}"
+        },
+        {
+          "name": "400 Bad Request",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones?page=1&size=10&convocatoriaId=7&estado=recibida",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "convocatoriaId",
+                  "value": "7"
+                },
+                {
+                  "key": "estado",
+                  "value": "recibida"
+                }
+              ]
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/validacion\",\n  \"title\": \"Datos inválidos\",\n  \"status\": 400,\n  \"detail\": \"La solicitud tiene campos inválidos.\",\n  \"instance\": \"/api/v1/postulaciones\",\n  \"errores\": [\n    {\n      \"campo\": \"archivo\",\n      \"motivo\": \"solo se aceptan archivos PDF de hasta 5 MB\"\n    }\n  ]\n}"
+        },
+        {
+          "name": "401 Unauthorized",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones?page=1&size=10&convocatoriaId=7&estado=recibida",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "convocatoriaId",
+                  "value": "7"
+                },
+                {
+                  "key": "estado",
+                  "value": "recibida"
+                }
+              ]
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/token-invalido\",\n  \"title\": \"Token inválido\",\n  \"status\": 401,\n  \"detail\": \"El token está vencido o no tiene una firma válida.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "404 Not Found",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones?page=1&size=10&convocatoriaId=7&estado=recibida",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "convocatoriaId",
+                  "value": "7"
+                },
+                {
+                  "key": "estado",
+                  "value": "recibida"
+                }
+              ]
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/no-encontrado\",\n  \"title\": \"No encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe la postulación 9999.\",\n  \"instance\": \"/api/v1/postulaciones/9999\"\n}"
+        },
+        {
+          "name": "500 Internal Server Error",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones?page=1&size=10&convocatoriaId=7&estado=recibida",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "convocatoriaId",
+                  "value": "7"
+                },
+                {
+                  "key": "estado",
+                  "value": "recibida"
+                }
+              ]
+            }
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/error-interno\",\n  \"title\": \"Error interno\",\n  \"status\": 500,\n  \"detail\": \"El servicio no pudo completar la operación.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Consultar una postulación",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/postulaciones/:id",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "postulaciones",
+            ":id"
+          ],
+          "variable": [
+            {
+              "key": "id",
+              "value": "1042",
+              "description": "Identificador de la postulación"
+            }
+          ]
+        },
+        "description": "Consultar una postulación por su identificador.\n\nDevuelve la postulación con su estado actual y la URL temporal para abrir la hoja de vida.\nEl `POSTULANTE` solo puede consultar una postulación propia; si no lo es, responde 403.\n\nRoles permitidos: ADMINISTRADOR, REVISOR, EVALUADOR, POSTULANTE."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1042",
+                  "description": "Identificador de la postulación"
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"id\": 1042,\n  \"convocatoriaId\": 7,\n  \"postulante\": {\n    \"id\": \"6f1d2a52-3c1e-4b9a-8f0e-5a7d2c9b1e44\",\n    \"nombreCompleto\": \"Marcela Andrade Zambrano\",\n    \"correo\": \"marcela.andrade@example.com\"\n  },\n  \"tituloCuartoNivel\": \"Magíster en Ingeniería de Software\",\n  \"aniosExperienciaDocente\": 6,\n  \"estado\": \"en_revision\",\n  \"fechaEnvio\": \"2026-12-02T15:15:30Z\",\n  \"hojaDeVida\": {\n    \"nombreArchivo\": \"hoja_de_vida_andrade.pdf\",\n    \"tamanioBytes\": 482311,\n    \"urlDescarga\": \"https://storage.example.com/postulaciones/1042/hoja_de_vida_andrade.pdf?token=abc123\",\n    \"venceEn\": \"2026-12-02T16:15:30Z\"\n  }\n}"
+        },
+        {
+          "name": "400 Bad Request",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1042",
+                  "description": "Identificador de la postulación"
+                }
+              ]
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/validacion\",\n  \"title\": \"Datos inválidos\",\n  \"status\": 400,\n  \"detail\": \"La solicitud tiene campos inválidos.\",\n  \"instance\": \"/api/v1/postulaciones\",\n  \"errores\": [\n    {\n      \"campo\": \"archivo\",\n      \"motivo\": \"solo se aceptan archivos PDF de hasta 5 MB\"\n    }\n  ]\n}"
+        },
+        {
+          "name": "401 Unauthorized",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1042",
+                  "description": "Identificador de la postulación"
+                }
+              ]
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/token-invalido\",\n  \"title\": \"Token inválido\",\n  \"status\": 401,\n  \"detail\": \"El token está vencido o no tiene una firma válida.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "403 Forbidden",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1042",
+                  "description": "Identificador de la postulación"
+                }
+              ]
+            }
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/prohibido\",\n  \"title\": \"Acceso prohibido\",\n  \"status\": 403,\n  \"detail\": \"Su rol no tiene acceso a este recurso.\",\n  \"instance\": \"/api/v1/postulaciones/1042/estado\"\n}"
+        },
+        {
+          "name": "404 Not Found",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1042",
+                  "description": "Identificador de la postulación"
+                }
+              ]
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/no-encontrado\",\n  \"title\": \"No encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe la postulación 9999.\",\n  \"instance\": \"/api/v1/postulaciones/9999\"\n}"
+        },
+        {
+          "name": "500 Internal Server Error",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1042",
+                  "description": "Identificador de la postulación"
+                }
+              ]
+            }
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/error-interno\",\n  \"title\": \"Error interno\",\n  \"status\": 500,\n  \"detail\": \"El servicio no pudo completar la operación.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Cambiar el estado de una postulación",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"Documentación completa, pasa a revisión de la matriz\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/postulaciones/:id/estado",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "postulaciones",
+            ":id",
+            "estado"
+          ],
+          "variable": [
+            {
+              "key": "id",
+              "value": "1042",
+              "description": "Identificador de la postulación"
+            }
+          ]
+        },
+        "description": "Cambiar el estado de una postulación.\n\nReemplaza el estado y registra el cambio en el historial (estado anterior, nuevo, fecha, responsable\ny motivo). Los estados se recorren en orden: `recibida`, `en_revision`, `llamada_a_entrevista`,\n`evaluada`, `enviada_a_autoridades`; saltar o retroceder responde 409. Solo el rol `EVALUADOR`\npuede usar esta ruta.\n\nRoles permitidos: EVALUADOR."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"Documentación completa, pasa a revisión de la matriz\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/:id/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                ":id",
+                "estado"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1042",
+                  "description": "Identificador de la postulación"
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"id\": 1042,\n  \"convocatoriaId\": 7,\n  \"postulante\": {\n    \"id\": \"6f1d2a52-3c1e-4b9a-8f0e-5a7d2c9b1e44\",\n    \"nombreCompleto\": \"Marcela Andrade Zambrano\",\n    \"correo\": \"marcela.andrade@example.com\"\n  },\n  \"tituloCuartoNivel\": \"Magíster en Ingeniería de Software\",\n  \"aniosExperienciaDocente\": 6,\n  \"estado\": \"en_revision\",\n  \"fechaEnvio\": \"2026-12-02T15:15:30Z\",\n  \"hojaDeVida\": {\n    \"nombreArchivo\": \"hoja_de_vida_andrade.pdf\",\n    \"tamanioBytes\": 482311,\n    \"urlDescarga\": \"https://storage.example.com/postulaciones/1042/hoja_de_vida_andrade.pdf?token=abc123\",\n    \"venceEn\": \"2026-12-02T16:15:30Z\"\n  }\n}"
+        },
+        {
+          "name": "400 Bad Request",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"Documentación completa, pasa a revisión de la matriz\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/:id/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                ":id",
+                "estado"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1042",
+                  "description": "Identificador de la postulación"
+                }
+              ]
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/validacion\",\n  \"title\": \"Datos inválidos\",\n  \"status\": 400,\n  \"detail\": \"La solicitud tiene campos inválidos.\",\n  \"instance\": \"/api/v1/postulaciones\",\n  \"errores\": [\n    {\n      \"campo\": \"archivo\",\n      \"motivo\": \"solo se aceptan archivos PDF de hasta 5 MB\"\n    }\n  ]\n}"
+        },
+        {
+          "name": "401 Unauthorized",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"Documentación completa, pasa a revisión de la matriz\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/:id/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                ":id",
+                "estado"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1042",
+                  "description": "Identificador de la postulación"
+                }
+              ]
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/token-invalido\",\n  \"title\": \"Token inválido\",\n  \"status\": 401,\n  \"detail\": \"El token está vencido o no tiene una firma válida.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "403 Forbidden",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"Documentación completa, pasa a revisión de la matriz\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/:id/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                ":id",
+                "estado"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1042",
+                  "description": "Identificador de la postulación"
+                }
+              ]
+            }
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/prohibido\",\n  \"title\": \"Acceso prohibido\",\n  \"status\": 403,\n  \"detail\": \"Su rol no tiene acceso a este recurso.\",\n  \"instance\": \"/api/v1/postulaciones/1042/estado\"\n}"
+        },
+        {
+          "name": "404 Not Found",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"Documentación completa, pasa a revisión de la matriz\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/:id/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                ":id",
+                "estado"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1042",
+                  "description": "Identificador de la postulación"
+                }
+              ]
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/no-encontrado\",\n  \"title\": \"No encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe la postulación 9999.\",\n  \"instance\": \"/api/v1/postulaciones/9999\"\n}"
+        },
+        {
+          "name": "409 Conflict",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"Documentación completa, pasa a revisión de la matriz\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/:id/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                ":id",
+                "estado"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1042",
+                  "description": "Identificador de la postulación"
+                }
+              ]
+            }
+          },
+          "status": "Conflict",
+          "code": 409,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/transicion-invalida\",\n  \"title\": \"Transición de estado inválida\",\n  \"status\": 409,\n  \"detail\": \"No se puede pasar de recibida a evaluada.\",\n  \"instance\": \"/api/v1/postulaciones/1042/estado\"\n}"
+        },
+        {
+          "name": "500 Internal Server Error",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"Documentación completa, pasa a revisión de la matriz\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/:id/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                ":id",
+                "estado"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1042",
+                  "description": "Identificador de la postulación"
+                }
+              ]
+            }
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/error-interno\",\n  \"title\": \"Error interno\",\n  \"status\": 500,\n  \"detail\": \"El servicio no pudo completar la operación.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Listar el historial de una postulación",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/postulaciones/:id/historial?page=1&size=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "postulaciones",
+            ":id",
+            "historial"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "size",
+              "value": "10"
+            }
+          ],
+          "variable": [
+            {
+              "key": "id",
+              "value": "1042",
+              "description": "Identificador de la postulación"
+            }
+          ]
+        },
+        "description": "Listar el historial de estados de una postulación.\n\nDevuelve, de la más reciente a la más antigua, cada cambio de estado con su fecha.\nEl `POSTULANTE` solo puede consultar el historial de una postulación propia; si no lo es, responde 403.\n\nRoles permitidos: ADMINISTRADOR, REVISOR, EVALUADOR, POSTULANTE."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/:id/historial?page=1&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                ":id",
+                "historial"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1042",
+                  "description": "Identificador de la postulación"
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"items\": [\n    {\n      \"estadoAnterior\": \"recibida\",\n      \"estado\": \"en_revision\",\n      \"fecha\": \"2026-12-03T14:40:00Z\",\n      \"responsable\": \"Coordinación de la carrera\",\n      \"motivo\": \"Documentación completa, pasa a revisión de la matriz\"\n    },\n    {\n      \"estado\": \"recibida\",\n      \"fecha\": \"2026-12-02T15:15:30Z\",\n      \"responsable\": \"Sistema\",\n      \"motivo\": null\n    }\n  ],\n  \"page\": 1,\n  \"size\": 10,\n  \"total\": 2\n}"
+        },
+        {
+          "name": "400 Bad Request",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/:id/historial?page=1&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                ":id",
+                "historial"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1042",
+                  "description": "Identificador de la postulación"
+                }
+              ]
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/validacion\",\n  \"title\": \"Datos inválidos\",\n  \"status\": 400,\n  \"detail\": \"La solicitud tiene campos inválidos.\",\n  \"instance\": \"/api/v1/postulaciones\",\n  \"errores\": [\n    {\n      \"campo\": \"archivo\",\n      \"motivo\": \"solo se aceptan archivos PDF de hasta 5 MB\"\n    }\n  ]\n}"
+        },
+        {
+          "name": "401 Unauthorized",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/:id/historial?page=1&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                ":id",
+                "historial"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1042",
+                  "description": "Identificador de la postulación"
+                }
+              ]
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/token-invalido\",\n  \"title\": \"Token inválido\",\n  \"status\": 401,\n  \"detail\": \"El token está vencido o no tiene una firma válida.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "403 Forbidden",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/:id/historial?page=1&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                ":id",
+                "historial"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1042",
+                  "description": "Identificador de la postulación"
+                }
+              ]
+            }
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/prohibido\",\n  \"title\": \"Acceso prohibido\",\n  \"status\": 403,\n  \"detail\": \"Su rol no tiene acceso a este recurso.\",\n  \"instance\": \"/api/v1/postulaciones/1042/estado\"\n}"
+        },
+        {
+          "name": "404 Not Found",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/:id/historial?page=1&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                ":id",
+                "historial"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1042",
+                  "description": "Identificador de la postulación"
+                }
+              ]
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/no-encontrado\",\n  \"title\": \"No encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe la postulación 9999.\",\n  \"instance\": \"/api/v1/postulaciones/9999\"\n}"
+        },
+        {
+          "name": "500 Internal Server Error",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/:id/historial?page=1&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                ":id",
+                "historial"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1042",
+                  "description": "Identificador de la postulación"
+                }
+              ]
+            }
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"type\": \"/errores/error-interno\",\n  \"title\": \"Error interno\",\n  \"status\": 500,\n  \"detail\": \"El servicio no pudo completar la operación.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  }
+}
