@@ -1,0 +1,102 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2cm]{geometry}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+
+\urlstyle{tt}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\titleformat{\section}{\normalsize\bfseries}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\ruta}[1]{\path{#1}}
+\newcommand{\cod}[1]{\texttt{#1}}
+
+\begin{document}
+
+\begin{center}
+{\large\textbf{GA-TL-03: contrato OpenAPI del servicio de postulaciones del SSDC}}\\[3pt]
+Eduardo David Reinoso Vélez \,·\, \texttt{ereinosov@uteq.edu.ec}\\[2pt]
+{\small Aplicaciones Distribuidas (ISR-701) \,·\, Séptimo nivel, paralelo A \,·\, SPA 2026--2027 \,·\, 4 de diciembre de 2026}
+\end{center}
+
+\section{Alcance}
+El contrato describe el microservicio \cod{postulaciones} del SSDC, el proyecto del grupo CHRS. Está en \ruta{api/openapi.yaml}, junto a este documento (OpenAPI 3.0.3, validado sin errores en Swagger Editor; captura en \ruta{capturas/}) y define cinco operaciones bajo \ruta{/api/v1/postulaciones}. La colección de Postman, con las mismas cinco, guarda como ejemplos de respuesta los del contrato, porque se generó a partir de él.
+
+\section{Decisiones de diseño}
+\textbf{Recursos.} \cod{postulaciones} va en plural. \cod{estado} e \cod{historial} son subrecursos de una postulación: no existen sin ella. El cambio de estado es \texttt{PUT /postulaciones/\{id\}/estado}, que reemplaza un único valor y evita una ruta con verbo como \cod{/aprobar}. Descarté \texttt{PATCH /postulaciones/\{id\}} porque aceptaría modificar otros campos, y el único dato que el servicio debe dejar cambiar es el estado. El \cod{id} de la postulación es un entero; el \cod{postulante.id} es el \cod{sub} (UUID) del token, porque ese usuario vive en el servicio \cod{identidad}.
+
+\textbf{Códigos de estado.}
+
+\vspace{-4pt}
+{\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{15.0cm}@{}}
+\toprule
+\textbf{Código} & \textbf{Cuándo se usa} \\
+\midrule
+201 & \texttt{POST}: devuelve la postulación creada y el encabezado \cod{Location}. \\
+400 & Cuerpo o parámetros inválidos. Incluye un archivo que no es PDF o pesa más de 5~MB: lo dejé en 400 y no en 413 o 415 para tener una sola respuesta de validación, con la lista de campos. \\
+401 & Falta el token, o está vencido o mal firmado. \\
+403 & El token es válido, pero el rol no puede usar la ruta o la postulación no es del usuario (RF-11). \\
+404 & La postulación no existe. En el \texttt{POST}, la convocatoria no existe o no está publicada; en el listado, \cod{convocatoriaId} no existe. \\
+409 & Postulación duplicada en la misma convocatoria, o cambio de estado fuera del orden definido. \\
+500 & Error inesperado del servicio. \\
+503 & \cod{convocatorias} no responde al crear una postulación; la respuesta lleva \cod{Retry-After}. \\
+\bottomrule
+\end{tabular}
+}
+
+\textbf{Formato de errores.} Un solo esquema, \cod{Problema}, según el RFC 9457 (\emph{Problem Details for HTTP APIs}), con media type \cod{application/problem+json} y los campos \cod{type}, \cod{title}, \cod{status}, \cod{detail} e \cod{instance}. Todas las rutas lo reutilizan desde \cod{components/responses}. El 400 lo amplía con \cod{errores}, una lista de pares \cod{campo} y \cod{motivo}. El \cod{type} es una ruta estable (\ruta{/errores/transicion-invalida}, por ejemplo) para que el cliente decida por ella y no por el texto.
+
+\textbf{Paginación y fechas.} Los listados usan \cod{page} (desde 1) y \cod{size} (10 por defecto, 50 como máximo) y responden \cod{items}, \cod{page}, \cod{size} y \cod{total}. Las fechas van en ISO~8601, en UTC y con \cod{Z}.
+
+\section{Endpoint y requisito funcional}
+{\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.9cm}l>{\raggedright\arraybackslash}p{5.5cm}@{}}
+\toprule
+\textbf{Endpoint} & \textbf{RF} & \textbf{Qué cubre} \\
+\midrule
+\texttt{POST /api/v1/postulaciones} & RF-01, RF-02 & Recibe el PDF, devuelve la fecha de envío y guarda la hoja de vida. \\
+\texttt{GET /api/v1/postulaciones} & RF-02, RF-11 & Listado por convocatoria; el postulante solo ve las suyas. \\
+\texttt{GET /api/v1/postulaciones/\{id\}} & RF-03, RF-02 & Estado actual y URL temporal para abrir la hoja de vida. \\
+\texttt{PUT /api/v1/postulaciones/\{id\}/estado} & RF-03, RF-11 & Mueve la postulación entre los cinco estados; solo el rol \cod{EVALUADOR}. \\
+\texttt{GET /api/v1/postulaciones/\{id\}/historial} & RF-03 & Cada cambio de estado con su fecha. \\
+\bottomrule
+\end{tabular}
+}
+
+\section{Aportes}
+Actividad individual: yo definí el contrato, la colección de Postman con su entorno, la validación y este documento. El desarrollo empezó en un repositorio individual, donde está este historial:
+
+\vspace{-2pt}
+{\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{5.4cm}l@{}}
+\toprule
+\textbf{Fecha} & \textbf{Cambio} & \textbf{Commit} \\
+\midrule
+1-dic & Estructura inicial y README & {\scriptsize\url{github.com/ereinosov/app-dist-ga-tl-03-openapi/commit/3031c85}} \\
+1-dic & Contrato de postulaciones & {\scriptsize\url{github.com/ereinosov/app-dist-ga-tl-03-openapi/commit/ea9108b}} \\
+2-dic & Ajustes al contrato & {\scriptsize\url{github.com/ereinosov/app-dist-ga-tl-03-openapi/commit/c14f016}} \\
+2-dic & Sin \cod{null} en el enum de \cod{estadoAnterior} & {\scriptsize\url{github.com/ereinosov/app-dist-ga-tl-03-openapi/commit/b8dc7fd}} \\
+2-dic & Captura de validación & {\scriptsize\url{github.com/ereinosov/app-dist-ga-tl-03-openapi/commit/6a8285a}} \\
+3-dic & Colección y entorno de Postman & {\scriptsize\url{github.com/ereinosov/app-dist-ga-tl-03-openapi/commit/d47d894}} \\
+3-dic & README de Postman y su captura & {\scriptsize\url{github.com/ereinosov/app-dist-ga-tl-03-openapi/commit/118ec25}} \\
+\bottomrule
+\end{tabular}
+}
+
+\section{Declaración de uso de inteligencia artificial}
+Usé Claude (Anthropic, modelo Sonnet 5.5) como apoyo técnico en el desarrollo: estructurar la especificación OpenAPI 3.0.3 a partir de las rutas, códigos HTTP y requisitos que definí para el servicio \cod{postulaciones}; depurar dos advertencias de esquema detectadas por los validadores (un \cod{nullable} sin \cod{type} y un \cod{null} dentro de un \cod{enum}); elaborar un script auxiliar en Python para transformar el YAML en colección de Postman; y revisar la redacción técnica y el formato LaTeX de este informe.
+
+Las decisiones de diseño y las verificaciones fueron mías: seleccioné el microservicio y el esquema de errores bajo el RFC 9457 (confirmado directamente en \url{rfc-editor.org/info/rfc9457}); contrasté cada endpoint con los requisitos RF-01, RF-02, RF-03 y RF-11; validé el contrato sin errores en Swagger Editor y capturé la evidencia; importé la colección en Postman, verifiqué que sus ejemplos coincidieran con el contrato y la exporté; y gestioné cada commit del repositorio.
+
+\end{document}
