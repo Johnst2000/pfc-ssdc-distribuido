@@ -6,7 +6,7 @@
     El 21 de junio de 2022, Cloudflare desplegó un cambio en sus políticas de anuncios de rutas BGP. El reordenamiento de términos hizo que se retiraran prefijos críticos y dejó fuera de servicio 19 centros de datos; el incidente afectó el 50\,\% de las solicitudes HTTP globales. Cloudflare indicó que las etapas del despliegue no fueron lo bastante pequeñas para detectar el problema antes de que alcanzara los centros afectados \cite{cloudflare2022outage}.
 
   \item[Relación con el SSDC]
-    El backend actual concentra las funciones del SSDC. Un cambio incorrecto en la matriz de méritos o en las reglas de validación podría afectar varias convocatorias y postulaciones. En la arquitectura distribuida futura, un despliegue amplio de una regla compartida también podría propagar el error a más de un servicio.
+    E2 separa gateway, identidad, convocatorias y notificaciones, y deja postulaciones, evaluación y auditoría como servicios previstos en el contrato. Un cambio defectuoso en una regla de negocio que se despliegue en el servicio dueño podría afectar convocatorias o expedientes; una configuración común incorrecta también podría impedir que varios servicios arranquen o se comuniquen. No se afirma que E2 ya despliegue cambios graduales.
 
   \item[Probabilidad]
     Media, como estimación cualitativa del equipo; no corresponde a una frecuencia medida.
@@ -15,8 +15,8 @@
     Alto: un error podría bloquear postulaciones o producir evaluaciones incorrectas durante una convocatoria.
 
   \item[Medida propuesta]
-    El esqueleto de E1 no implementa la matriz de méritos, por lo que esta medida aún no está implementada. Para las siguientes etapas se propone versionar las reglas, exigir revisión antes de publicarlas, probarlas automáticamente y desplegarlas por etapas con una opción de reversión.
+    La matriz de méritos aún no forma parte de los servicios implementados en E2. Para la etapa de evaluación se propone versionar las reglas, exigir revisión antes de publicarlas, probarlas automáticamente y desplegarlas por etapas con una opción de reversión. En E2 se debe mantener la configuración de cada servicio explícita y revisar los cambios de contrato antes de integrarlos.
 
   \item[Verificación]
-    En E1, dejar documentados estos controles como propuesta. Cuando se implemente la evaluación, probar una regla inválida y comprobar que las pruebas impidan publicarla; después, verificar en un despliegue controlado que una reversión restaure la versión anterior.
+    En E2, revisar que los servicios y el gateway mantengan la misma configuración acordada en el contrato. Cuando se implemente evaluación, probar una regla inválida y comprobar que las pruebas impidan publicarla; después, verificar en un despliegue controlado que una reversión restaure la versión anterior. Registrar las evidencias y el resultado en la bitácora.
 \end{description}

@@ -11,12 +11,12 @@
     \url{https://www.fastly.com/blog/summary-of-june-8-outage}.}.
 
   \item[Relación con el SSDC]
-    Una postulación o una configuración válida podría combinar
-    condiciones que un servicio futuro del SSDC no haya probado.
-    Si ese error afecta a otras solicitudes, una sola operación
-    podría interrumpir la carga o evaluación de varios postulantes.
-    Este escenario es hipotético: el esqueleto de E1 aún no implementa
-    esas funciones.
+    En E2 se incorporan servicios separados y el gateway enruta solicitudes
+    hacia ellos. Una combinación válida de datos o una configuración que no
+    se probó podría activar un defecto en el servicio destino. Si el fallo se
+    repite, podría afectar solicitudes de otros usuarios; el límite de tiempo
+    y el disyuntor del gateway reducen la espera y el efecto en cascada, pero
+    no corrigen el defecto de negocio.
 
   \item[Probabilidad]
     Media, como estimación cualitativa; no hay mediciones del SSDC
@@ -32,7 +32,13 @@
     afectada. Preparar una reversión de la versión defectuosa.
 
   \item[Verificación]
-    Cuando se implemente la postulación, ejecutar casos válidos con
-    combinaciones poco habituales y comprobar que un error no detenga
-    el servicio ni afecte las solicitudes de otros usuarios.
+    Para los servicios de la prueba de concepto, ejecutar casos válidos y
+    combinaciones límite, además de detener un destino para comprobar el 503
+    dentro de 3 s. Verificar que el disyuntor deje de enviar solicitudes al
+    destino durante su ventana abierta y que el servicio se recupere después
+    del sondeo permitido. Cuando se implemente postulaciones y evaluación,
+    repetir las pruebas con sus reglas de negocio y comprobar que un error de
+    una solicitud no detenga el proceso ni afecte otras solicitudes. Registrar
+    tiempos, respuestas y capturas; estos resultados quedan pendientes hasta
+    ejecutar el compose completo.
 \end{description}

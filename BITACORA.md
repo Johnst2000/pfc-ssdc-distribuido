@@ -286,3 +286,47 @@ Registro de las sesiones de trabajo del equipo (fecha, integrantes presentes, de
 - Un `git pull` con cambios de otros integrantes generó un commit de merge; se confirmó sin conflictos.
 
 **Commits:** `18b69af`, `f10992c`, `2f8d62e`.
+
+## 1 de diciembre de 2026 - Primera versión del gateway
+
+**Registrado por:** Joseph Calderón Saltos
+**Presentes:** Joseph Calderón Saltos
+
+**Trabajo realizado**
+
+- Se crea la primera versión del gateway en FastAPI con `GET /health`, dependencias y Dockerfile.
+- Se agregan las pruebas iniciales del endpoint de salud.
+
+**Commits:** `b07e3d0` (Crea gateway FastAPI mínimo con healthcheck), `b2e91d7` (Agrega pruebas iniciales del gateway).
+
+## 2 de diciembre de 2026 - Gateway FastAPI: estructura, Docker y errores comunes
+
+**Registrado por:** Joseph Calderón Saltos
+**Presentes:** Joseph Calderón Saltos
+
+**Trabajo realizado**
+
+- Se organiza el gateway en `src/gateway`, se fijan sus dependencias y se adapta el Dockerfile al contexto de construcción del servicio.
+- Se unifica la respuesta de errores HTTP en `application/problem+json`, conforme al contrato de integración y al catálogo RFC 9457.
+- Estos cambios corresponden a la implementación inicial en Python; posteriormente el equipo acordó migrar los servicios de E2 a Java con Spring Boot.
+
+**Commits:** `2e9d196` (Mueve gateway a src y fija dependencias), `fede229` (Adapta Dockerfile del gateway al contexto src), `0009630` (Unifica errores HTTP del gateway en problem json).
+
+## 3 de diciembre de 2026 - Finalización de GA-TL-03 y migración del gateway para TA-PFC-E2
+
+**Registrado por:** Joseph Calderón Saltos
+**Presentes:** Joseph Calderón Saltos
+
+**Trabajo realizado**
+
+- Se agrega la colección de Postman para las cinco operaciones planeadas del servicio de Postulaciones y el entorno local correspondiente.
+- Los ejemplos representan las operaciones planeadas para E3.
+- Se finaliza la actividad GA-TL-03 de diseño y documentación del API REST con OpenAPI 3 para Postulaciones, incluyendo la revisión de sus cinco operaciones, los ejemplos de Postman, el informe y la evidencia de validación solicitada.
+- Se revisa la consigna de TA-PFC-E2 y el cambio acordado al stack Java 25, Spring Boot 4.1.3, Maven y PostgreSQL 16; se leen el contrato de integración y los ADR-003 y ADR-004.
+- Se migra el gateway desde Python a Java usando la plantilla del equipo. Se incorporan verificación de JWT RS256, enrutamiento con roles, límite de solicitudes, plazo total de 3 s, reintentos solo para GET, circuit breaker y errores 503 en `application/problem+json` con `Retry-After`.
+- Se agregan pruebas JUnit para el enrutamiento, el formato RFC 9457 y un contrato HTTP que comprueba 503 en `application/problem+json`, `Retry-After` y menos de 3 s cuando identidad no responde. Quedan pendientes de ejecución porque el entorno no tiene Java/Maven y Docker no pudo acceder a su archivo de bloqueo.
+- En la revisión de calidad del informe se actualiza el análisis CAP/PACELC para la arquitectura de E2 y se ponen al día los riesgos R1, R2 y R3, distinguiendo el diseño acordado de las pruebas todavía pendientes.
+- Se ajusta la carga de la clave pública: el gateway continúa reintentando cada 2 s si identidad tarda más de 60 s, y mantiene las rutas protegidas en 503 hasta obtenerla.
+- Se identifican pendientes de integración grupal: el archivo principal y el PDF siguen rotulados como E1; la bibliografía tiene 10 referencias frente al mínimo de 12; y aún falta comprobar en la copia integrada el C4 nivel 3, ADR-005, el compose completo y sus evidencias de ejecución. También se debe confirmar que ADR-003/004 reflejen la última revisión compartida.
+
+**Commits:** `bacefce` (Agrega colección de Postman para Postulaciones), `d4af092` (Migra el gateway a Java e incorpora resiliencia).

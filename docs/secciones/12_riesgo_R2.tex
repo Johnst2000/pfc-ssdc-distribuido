@@ -19,11 +19,14 @@
 
   \item[Relación con el SSDC]
     El trabajo formativo relaciona los \textit{webhooks} acumulados
-    con las notificaciones del proceso de selección docente. En E1,
-    si \texttt{notificaciones} no responde, \texttt{convocatorias}
-    conserva la publicación e informa que el aviso quedó pendiente.
-    Todavía no existe una cola persistente que garantice su entrega
-    después de recuperar el servicio.
+    con las notificaciones del proceso de selección docente. En E2,
+    \texttt{convocatorias} publica el evento durable en RabbitMQ y
+    \texttt{notificaciones} lo consume con confirmación manual, reintentos y
+    una cola de fallidos. La cola desacopla al productor de la disponibilidad
+    inmediata del consumidor, pero no asegura por sí sola la entrega final:
+    los mensajes que agoten los reintentos deben revisarse y recuperarse. La
+    entrega es al menos una vez, por lo que el consumidor reconoce eventos
+    repetidos mediante \texttt{eventId}.
 
   \item[Probabilidad]
     Media, como estimación cualitativa; no hay una frecuencia medida
@@ -34,13 +37,17 @@
     su aviso, y una interrupción prolongada podría acumular avisos.
 
   \item[Medida propuesta]
-    Guardar los avisos pendientes de forma durable, reintentarlos
-    al recuperar el servicio y registrar los envíos fallidos o vencidos,
-    evitando duplicados. Esto no está implementado en E1.
+    Mantener durable la cola y su DLQ, supervisar mensajes fallidos,
+    documentar cómo se reencolan tras corregir la causa y conservar la
+    idempotencia por \texttt{eventId}. La configuración del broker y el flujo
+    deben verificarse en el compose de E2; una cola durable no reemplaza la
+    supervisión ni demuestra por sí sola la entrega final.
 
   \item[Verificación]
-    En E1, detener \texttt{notificaciones} y comprobar que la respuesta
-    distinga la convocatoria publicada del aviso pendiente. Cuando
-    se implemente la cola, comprobar que el aviso se entregue una sola
-    vez tras recuperar el servicio.
+    En E2, detener \texttt{notificaciones}, publicar una convocatoria y
+    comprobar en RabbitMQ que el evento permanece en la cola. Al recuperar el
+    consumidor, verificar el procesamiento, el ACK y que una repetición del
+    mismo \texttt{eventId} no duplique el aviso. Forzar también un error de
+    consumo para comprobar el límite de reintentos y la llegada a la DLQ; guardar
+    evidencias y anotar el resultado real, sin afirmar una prueba aún no ejecutada.
 \end{description}

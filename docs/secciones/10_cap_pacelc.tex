@@ -1,43 +1,86 @@
 \section{Análisis CAP y PACELC}
 
-El teorema CAP permite analizar qué ocurre cuando una partición de red impide que partes de un sistema distribuido se comuniquen. Durante esa partición, no se puede garantizar al mismo tiempo la consistencia fuerte y que todas las solicitudes reciban una respuesta. PACELC amplía el análisis: cuando no hay partición, también considera el compromiso entre consistencia y latencia \cite{gilbert2002brewer,abadi2012pacelc}.
+CAP describe el compromiso que aparece cuando una partición de red impide que
+réplicas se comuniquen: el sistema debe priorizar consistencia o disponibilidad
+para las solicitudes afectadas. PACELC añade que, sin partición, también se
+elige entre consistencia y latencia \cite{gilbert2002brewer,abadi2012pacelc}.
+Estas propiedades dependen de cada operación y de su política de confirmación;
+no se asigna una etiqueta única a todo el SSDC.
 
-Este análisis se plantea para la arquitectura futura del SSDC, donde se proponen servicios separados y bases de datos propias. El esqueleto de esta entrega solo contiene los servicios \texttt{convocatorias} y \texttt{notificaciones}; guarda datos en memoria y no implementa réplicas ni pruebas de particiones. Por ello, las decisiones siguientes son propuestas de diseño, no propiedades ya implementadas o medidas.
+En E2, la arquitectura separa los datos por servicio: identidad, convocatorias,
+postulaciones, evaluación y auditoría tienen bases propias; notificaciones y
+gateway no son dueños de una base. Un servicio consulta los datos ajenos por API
+o recibe eventos por RabbitMQ, sin leer directamente otra base. La decisión de
+diseño es no confirmar como exitosa una operación crítica si el servicio dueño
+no pudo guardarla. Esto se alinea con RNF-07: si un servicio necesario no
+responde, el gateway informa 503 dentro de un máximo total de 3 s, incluidos los
+reintentos, y la solicitud no se reporta como exitosa. El compose y las pruebas
+de ejecución deben confirmar este comportamiento; el análisis no lo presenta
+como una medición ya realizada.
 
 \begin{table}[H]
 \centering
 \small
-\caption{Propuesta de prioridades CAP y PACELC para datos críticos}
+\caption{Prioridades de consistencia y latencia por operación del SSDC}
 \begin{tabularx}{\linewidth}{@{}p{2.7cm}XXp{3.2cm}@{}}
 \toprule
-\textbf{Dato crítico} &
-\textbf{Durante una partición (CAP)} &
+\textbf{Dato u operación} &
+\textbf{Durante partición (CAP)} &
 \textbf{Sin partición (PACELC)} &
-\textbf{Consecuencia para el usuario} \\
+\textbf{Efecto observable} \\
 \midrule
-Postulaciones y documentos &
-Priorizar la consistencia. No confirmar una operación hasta verificar que quedó registrada en el servicio responsable. &
-Priorizar la consistencia al confirmar escrituras, aunque la coordinación pueda aumentar la latencia. &
-El envío puede quedar pendiente o rechazarse temporalmente; así se evita informar como guardado un expediente que no se confirmó. \\
+Login y renovación de sesión &
+Priorizar consistencia con identidad: si no se puede verificar credencial,
+firma o vigencia, rechazar o informar indisponibilidad; no emitir sesión. &
+Priorizar consistencia de la identidad y de la rotación del refresh frente a
+responder antes con estado incierto. &
+El usuario debe volver a intentar; no recibe un token que el sistema no pudo
+validar. \\
 
-Puntajes de evaluación &
-Priorizar la consistencia. Suspender o diferir cambios si no se puede verificar el estado autorizado del puntaje. &
-Priorizar la consistencia sobre la latencia al guardar una evaluación. &
-El evaluador puede tener que reintentar, pero el sistema evita confirmar versiones contradictorias del puntaje. \\
+Postulación y documentos &
+Priorizar consistencia en postulaciones: no confirmar el envío sin persistirlo
+en su servicio dueño y comprobar la convocatoria por su API. &
+Priorizar consistencia al confirmar la escritura, aceptando la latencia de la
+validación entre servicios. &
+El envío queda confirmado solo cuando se registra; ante fallo, se devuelve un
+error y no un éxito aparente. \\
 
-Auditoría de cambios &
-Priorizar la consistencia del registro. No presentar como auditado un cambio cuyo evento no se haya conservado de forma durable. &
-Priorizar la consistencia y el orden del registro, aunque la confirmación tarde más. &
-La operación puede demorarse o quedar pendiente mientras se registra el evento. Un hash por sí solo no garantiza que varias réplicas mantengan el mismo estado. \\
+Evaluación y auditoría &
+Priorizar consistencia y trazabilidad; no aceptar un puntaje o afirmar que un
+cambio fue auditado si el estado correspondiente no quedó registrado. &
+Priorizar consistencia al guardar puntajes y eventos, aunque la confirmación
+pueda tardar más. &
+La operación se rechaza o informa pendiente/indisponible; no se inventa una
+confirmación. \\
 
-Notificaciones &
-Priorizar la recepción del evento cuando pueda guardarse de forma durable; marcarlo como pendiente y enviarlo al recuperarse el servicio. &
-Priorizar la latencia de la operación principal mediante envío asíncrono; el estado de la notificación puede actualizarse después. &
-La operación principal puede continuar y el correo llegar con retraso. El sistema debe evitar anunciar que ya fue entregado si solo quedó pendiente. \\
+Publicación y notificación &
+La publicación depende de la confirmación durable del evento por RabbitMQ. Si
+el broker no confirma, convocatorias conserva el estado anterior y devuelve
+503. &
+La publicación espera la confirmación del broker; el procesamiento del aviso
+continúa de forma asíncrona y puede tener mayor latencia. &
+La publicación no se anuncia como exitosa sin evento confirmado; la entrega de
+la notificación puede ocurrir después. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Zhang et al. evaluaron mecanismos de disponibilidad y tolerancia a fallos en una arquitectura de microservicios \cite{zhang2025microservices}. Su estudio aporta una referencia para examinar la recuperación futura del SSDC, pero no verifica las prioridades CAP propuestas para este proyecto.
+El gateway aplica límites de tiempo, reintentos acotados solo para operaciones
+GET y disyuntores por destino, según el ADR-004. Estas medidas limitan la espera
+y la propagación de fallos, pero no vuelven disponible un servicio ni garantizan
+por sí solas la consistencia de escrituras. Por esa razón, las operaciones POST
+no se reintentan automáticamente y cada servicio debe confirmar su propia
+persistencia antes de responder con éxito.
 
-Estas prioridades son preliminares y deben revisarse con el Arquitecto antes de considerarlas decisiones definitivas. Para sostenerlas, el diseño tendrá que precisar cómo se confirman las escrituras, cómo se reintentan las solicitudes sin duplicarlas y cómo se conservan los eventos de auditoría y notificación cuando un servicio no está disponible.
+La arquitectura de E2 define estas prioridades, pero no incorpora replicación
+de bases ni tolerancia a particiones entre réplicas. Por tanto, no se afirma que
+el SSDC sea CP o AP como sistema completo ni que las prioridades estén
+demostradas experimentalmente. La prueba de concepto debe verificar el plazo de
+3 s, el 503 en \texttt{application/problem+json}, que una falla no se reporte como
+éxito y el resultado de detener RabbitMQ o un servicio necesario. Los resultados
+observados se registrarán con evidencia de la ejecución.
+
+Zhang et al. estudian balanceo de carga y tolerancia a fallos en una arquitectura
+de microservicios con Docker y Spring Cloud \cite{zhang2025microservices}. El
+trabajo sirve como referencia general para analizar recuperación y fallos; no
+valida por sí mismo las prioridades propuestas para el SSDC.
