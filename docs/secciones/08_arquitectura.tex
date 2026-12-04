@@ -1,4 +1,5 @@
 \section{Arquitectura base (C4)}
+\emergencystretch=3em
 
 La arquitectura se documenta con dos niveles del modelo C4. Los archivos editables de draw.io están en \texttt{docs/diagramas/}.
 
@@ -14,28 +15,33 @@ El diagrama de contexto muestra el sistema con sus usuarios (Vicerrectorado, eva
 
 \subsection{Nivel 2: contenedores}
 
-El diagrama de contenedores muestra un frontend, un API gateway que valida el token y seis servicios. Cuatro de ellos tienen su propia base PostgreSQL: postulaciones, evaluación, convocatorias y auditoría. \texttt{convocatorias} y \texttt{notificaciones} están implementados en el esqueleto de \texttt{src/} y se comunican por HTTP. Los otros cuatro servicios, el API gateway (que validaría el token) y la cola de mensajes están planeados; el uso de la cola lo define el ADR-002.
+El diagrama de contenedores muestra un frontend, un API gateway que valida el token, siete servicios, el broker RabbitMQ y cinco bases PostgreSQL. Cada servicio con datos propios tiene su base: identidad, convocatorias, postulaciones, evaluación y auditoría. Ningún servicio lee la base de otro; los datos ajenos se piden por la API del servicio dueño o llegan como evento (ADR-003). Todos los servicios son aplicaciones Spring Boot en Java 25.
+
+La prueba de concepto de E2 implementa el gateway, \texttt{identidad}, \texttt{convocatorias} y \texttt{notificaciones}, con RabbitMQ y las bases \texttt{db-identidad} y \texttt{db-convocatorias}. Son siete contenedores en el \texttt{docker-compose.yml}, más \texttt{rabbitmq-init}, que corre una sola vez para crear el exchange y las colas. Postulaciones, evaluación, auditoría e IA quedan en el diseño y en las rutas del gateway, que responden 503 mientras el servicio no exista. El uso de la cola lo define el ADR-002.
 
 \begin{figure}[p]
   \centering
   \includegraphics[width=0.93\textheight,angle=90]{c4-nivel2-contenedores.png}
-  \caption{C4 nivel 2: contenedores del SSDC distribuido. En gris, los servicios implementados en el esqueleto.}
+  \caption{C4 nivel 2: contenedores del SSDC distribuido. En gris, los contenedores de la prueba de concepto de E2.}
 \end{figure}
 
 \begin{table}[H]
 \centering
 \small
 \caption{Contenedores del sistema}
-\begin{tabularx}{\linewidth}{@{}p{3.1cm}p{2.7cm}X@{}}
+\begin{tabularx}{\linewidth}{@{}p{3.1cm}p{2.3cm}X@{}}
 \toprule
 \textbf{Contenedor} & \textbf{Estado} & \textbf{Responsabilidad} \\
 \midrule
-\texttt{convocatorias} & esqueleto & Lista y publica convocatorias, y al publicar avisa a \texttt{notificaciones} por HTTP. Planeado: solicitudes docentes y creación de convocatorias. \\
-\texttt{notificaciones} & esqueleto & Recibe avisos, los guarda en memoria y los lista. Planeado: envío del correo de cambio de estado. \\
-\texttt{postulaciones} & planeado & Prepostulación, expediente en PDF (Supabase Storage) y estado de la postulación. \\
-\texttt{evaluacion} & planeado & Matriz de méritos, ranking, entrevistas y clases demostrativas. Consulta a \texttt{postulaciones}. \\
-\texttt{auditoria} & planeado & Registro de cambios con hash SHA-256 y respaldos hacia Google Drive. \\
-\texttt{ia} & planeado & Generación asistida de textos e imágenes con proveedores externos. \\
+\texttt{gateway} (8000) & E2 & Único punto de entrada. Verifica el JWT, aplica el control por rol, enruta a cada servicio y aplica timeout, circuit breaker y límite de solicitudes. \\
+\texttt{identidad} (8001) & E2 & Login, refresh y firma del JWT con RS256. Guarda usuarios y refresh tokens en \texttt{db-identidad}. \\
+\texttt{convocatorias} (8002) & E2 & Lista y publica convocatorias (\texttt{db-convocatorias}). Al publicar, deja el evento \texttt{ConvocatoriaPublicada} en RabbitMQ. \\
+\texttt{notificaciones} (8003) & E2 & Consume los eventos de la cola, los guarda en memoria y los lista. Planeado: envío del correo de cambio de estado. \\
+\texttt{postulaciones} (8004) & planeado & Prepostulación, expediente en PDF (Supabase Storage) y estado de la postulación. Consulta a \texttt{convocatorias}. \\
+\texttt{evaluacion} (8005) & planeado & Matriz de méritos, ranking, entrevistas y clases demostrativas. Consulta a \texttt{postulaciones}. \\
+\texttt{auditoria} (8006) & planeado & Registro de cambios con hash SHA-256 y respaldos hacia Google Drive. Consume los eventos de la cola. \\
+\texttt{ia} (8007) & planeado & Generación asistida de textos e imágenes con proveedores externos. \\
+RabbitMQ (5672) & E2 & Broker de mensajes con el exchange \path|ssdc.eventos| y una cola de mensajes fallidos. \\
 \bottomrule
 \end{tabularx}
 \end{table}

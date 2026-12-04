@@ -1,44 +1,79 @@
 \section{Modelo de comunicación entre servicios}
 \emergencystretch=3em
 
-Esta sección describe cómo se comunican los dos servicios del esqueleto que está en la carpeta \texttt{src/} del repositorio. No describe todavía el sistema completo: los nombres y puertos son provisionales hasta cerrar el ADR-002.
+Esta sección describe cómo se comunican los servicios de la prueba de concepto de E2 y qué mecanismo se propone para el resto del diseño. Los valores (puertos, rutas, evento, tiempos) son los del contrato de integración, \path|docs/contrato-integracion.md|, que es el documento que usa cada integrante para construir su servicio.
 
-\subsection{Servicios del esqueleto}
+\subsection{Servicios de la prueba de concepto}
 
 \begin{table}[H]
 \centering
 \small
-\caption{Servicios del esqueleto}
-\begin{tabularx}{\linewidth}{@{}p{3.1cm}p{1.6cm}X@{}}
+\caption{Contenedores de la prueba de concepto de E2}
+\begin{tabularx}{\linewidth}{@{}p{3.1cm}p{1.4cm}p{3.6cm}X@{}}
 \toprule
-\textbf{Servicio} & \textbf{Puerto} & \textbf{Responsabilidad} \\
+\textbf{Servicio} & \textbf{Puerto} & \textbf{Base de datos} & \textbf{Responsabilidad} \\
 \midrule
-\texttt{convocatorias} & 8081 & Lista convocatorias de ejemplo y las publica. Al publicar una, avisa al otro servicio. \\
-\texttt{notificaciones} & 8082 & Recibe avisos, los guarda en memoria y los lista. \\
+\texttt{gateway} & 8000 & no tiene & Entrada única; es el único servicio que se publica al host. \\
+\texttt{identidad} & 8001 & \texttt{db-identidad} & Emite y renueva el JWT. \\
+\texttt{convocatorias} & 8002 & \texttt{db-convocatorias} & Lista y publica convocatorias; publica el evento. \\
+\texttt{notificaciones} & 8003 & no tiene & Consume el evento y lista los avisos. \\
+RabbitMQ & 5672 & no tiene & Broker; su panel (15672) solo se abre desde el equipo local. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \subsection{Mecanismo usado en esta entrega}
 
-Los servicios se comunican por HTTP con mensajes en formato JSON. El servicio \texttt{convocatorias} actúa como cliente y \texttt{notificaciones} como servidor. Cuando se publica una convocatoria ocurre lo siguiente:
+Se usan dos mecanismos, según si quien llama necesita la respuesta ahora (ADR-002):
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Consultas y órdenes}: HTTP síncrono con JSON, con tiempo máximo de espera. Es el camino cliente $\to$ gateway $\to$ servicio.
+  \item \textbf{Avisos}: un evento en RabbitMQ. El servicio que lo origina no espera al receptor.
+\end{itemize}
+
+Al publicar una convocatoria ocurre lo siguiente:
 
 \begin{enumerate}[leftmargin=*]
-  \item El cliente envía \texttt{POST /convocatorias/\{id\}/publicar} a \texttt{convocatorias}.
-  \item \texttt{convocatorias} cambia el estado de la convocatoria a \emph{publicada}.
-  \item \texttt{convocatorias} envía \texttt{POST /notificaciones} a \texttt{notificaciones} con el evento \texttt{ConvocatoriaPublicada}, el identificador y el título. Espera la respuesta como máximo 2 segundos.
-  \item Si \texttt{notificaciones} responde, la respuesta de \texttt{convocatorias} incluye \texttt{notificacion: enviada}.
-  \item Si \texttt{notificaciones} no responde, la respuesta incluye \texttt{notificacion: pendiente}. La convocatoria queda publicada y el servicio sigue atendiendo solicitudes.
+  \item El cliente envía \texttt{POST /api/v1/convocatorias/\{id\}/publicar} al gateway con su token.
+  \item El gateway verifica la firma, el emisor y la expiración del token, comprueba que el rol sea \texttt{REVISOR} o \texttt{ADMINISTRADOR} y reenvía la solicitud a \texttt{convocatorias} con las cabeceras \texttt{X-Usuario-Id} y \texttt{X-Usuario-Rol}.
+  \item \texttt{convocatorias} marca la convocatoria como \emph{publicada} y publica en RabbitMQ el evento \texttt{ConvocatoriaPublicada} (clave \path|convocatoria.publicada|), como mensaje persistente y con confirmación del broker.
+  \item Si el broker no confirma, la convocatoria \emph{no cambia de estado} y la respuesta es 503 con el error \texttt{broker-no-disponible}. No se presenta como exitosa una operación que no se completó.
+  \item \texttt{notificaciones} toma el evento de su cola y lo confirma (\emph{ack}) al procesarlo. Si falla, lo intenta tres veces con 1 segundo de espera; después lo rechaza sin reencolar y el mensaje pasa a la cola de fallidos.
 \end{enumerate}
 
-\subsection{Comportamiento observado}
+La entrega es al menos una vez, así que \texttt{notificaciones} ignora un \texttt{eventId} que ya procesó. Si \texttt{notificaciones} está detenido, el evento espera en su cola y se procesa cuando vuelve; esta es la mejora respecto del esqueleto de E1, donde el aviso quedaba \emph{pendiente} y se perdía.
 
-Las pruebas se ejecutaron el 20 de noviembre de 2026 desde un clon limpio del repositorio, siguiendo el README de \texttt{src/}, en la máquina DESKTOP-H4C4SME. Las capturas están en la carpeta \texttt{evidencias/}.
+\subsection{Resiliencia en el gateway}
+
+El gateway concentra los mecanismos que protegen a los servicios y al usuario cuando un servicio no responde. Los valores son los del contrato; el ADR-004 explica por qué se eligieron.
 
 \begin{table}[H]
 \centering
 \small
-\caption{Resultados de las pruebas del esqueleto}
+\caption{Resiliencia del gateway}
+\begin{tabularx}{\linewidth}{@{}p{3.6cm}X@{}}
+\toprule
+\textbf{Mecanismo} & \textbf{Valor} \\
+\midrule
+Timeout hacia un servicio & 3 segundos. \\
+Reintentos & Solo en \texttt{GET}, hasta 2 más con 200 ms de espera. Nunca en \texttt{POST}, para no repetir una orden. \\
+Circuit breaker & Uno por servicio destino. Abre tras 5 fallos en 30 segundos (timeouts, errores de conexión y respuestas 5xx; los 4xx no cuentan). Abierto, responde 503 de inmediato; a los 15 segundos deja pasar una solicitud de prueba. \\
+Límite de solicitudes & 60 por minuto por IP, y 10 por minuto en el login. \\
+Qué ve el usuario & 503 con el error \texttt{servicio-no-disponible} y la cabecera \texttt{Retry-After}; nunca un error genérico ni una operación dada por buena. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Esto responde al RNF-07: si un servicio necesario no responde, el sistema informa que la operación no se completó en 3 segundos o menos. Todos los errores usan el formato RFC 9457 (\texttt{application/problem+json}), con el catálogo de tipos del contrato.
+
+\subsection{Comportamiento observado en el esqueleto de E1}
+
+Estas pruebas corresponden al esqueleto de E1, donde \texttt{convocatorias} llamaba a \texttt{notificaciones} por HTTP directo. Se ejecutaron el 20 de noviembre de 2026 desde un clon limpio del repositorio, siguiendo el README de \texttt{src/}, en la máquina DESKTOP-H4C4SME. Las capturas están en la carpeta \texttt{evidencias/}.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Resultados de las pruebas del esqueleto de E1}
 \begin{tabularx}{\linewidth}{@{}p{3.6cm}XX@{}}
 \toprule
 \textbf{Situación} & \textbf{Resultado observado} & \textbf{Evidencia} \\
@@ -52,11 +87,11 @@ Publicar la convocatoria 2 & Respuesta con \texttt{notificacion: enviada} y un a
 
 \subsection{Interacciones del diagrama de contenedores}
 
-La tabla recoge cada flecha del diagrama C4 de contenedores (nivel 2). \emph{Sinc.} es una llamada que espera respuesta y \emph{asinc.} deja un evento en la cola y sigue. De todo el diagrama, en el esqueleto solo está implementada la interacción de \texttt{convocatorias} con \texttt{notificaciones}, y hoy es HTTP directo; en el diagrama ese camino pasa por la cola, que es lo planeado según el ADR-002. El resto son decisiones de diseño sin implementar. Los usuarios (Vicerrectorado, Evaluadores, Postulantes y Administrador) usan el Frontend desde el navegador y no se listan como interacción entre contenedores.
+La tabla recoge cada flecha del diagrama C4 de contenedores (nivel 2). \emph{Sinc.} es una llamada que espera respuesta y \emph{asinc.} deja un evento en la cola y sigue. En E2 se implementan las interacciones del gateway con \texttt{identidad}, \texttt{convocatorias} y \texttt{notificaciones}, las de \texttt{identidad} y \texttt{convocatorias} con su base, la publicación de \texttt{convocatorias} en la cola y el consumo de \texttt{notificaciones}. El resto son decisiones de diseño sin implementar. Los usuarios (Vicerrectorado, Evaluadores, Postulantes y Administrador) usan el Frontend desde el navegador y no se listan como interacción entre contenedores.
 
 {\small
 \begin{longtable}{@{}p{3.7cm}p{1.3cm}p{2.9cm}p{5.6cm}@{}}
-\caption{Interacciones entre contenedores y mecanismo propuesto}\\
+\caption{Interacciones entre contenedores y mecanismo}\\
 \toprule
 \textbf{Interacción} & \textbf{Tipo} & \textbf{Mecanismo} & \textbf{Justificación} \\
 \midrule
@@ -66,46 +101,58 @@ La tabla recoge cada flecha del diagrama C4 de contenedores (nivel 2). \emph{Sin
 \midrule
 \endhead
 Frontend $\to$ API Gateway & Sinc. & HTTP con JSON & El usuario espera la respuesta en pantalla; el gateway valida el token antes de pasar la solicitud. \\
+API Gateway $\to$ Identidad & Sinc. & HTTP con JSON & Login y refresh pasan por el gateway; además pide a \texttt{identidad} la clave pública para verificar los tokens. \\
+API Gateway $\to$ Convocatorias & Sinc. & HTTP con JSON & El usuario espera ver la convocatoria o el resultado de publicarla. \\
+API Gateway $\to$ Notificaciones & Sinc. & HTTP con JSON & Consulta de los avisos; es lectura, no aviso. \\
 API Gateway $\to$ Postulaciones & Sinc. & HTTP con JSON & Consulta u orden que necesita respuesta inmediata, con tiempo máximo de espera. \\
 API Gateway $\to$ Evaluación & Sinc. & HTTP con JSON & Igual que la anterior: el evaluador necesita ver el resultado. \\
-API Gateway $\to$ Convocatorias & Sinc. & HTTP con JSON & Es el mecanismo que ya está probado en el esqueleto. \\
 API Gateway $\to$ Auditoría & Sinc. & HTTP con JSON & Consulta de registros de auditoría por parte del Administrador. \\
-API Gateway $\to$ Notificaciones & Sinc. & HTTP con JSON & Consulta de las notificaciones del usuario; es lectura, no aviso. \\
 API Gateway $\to$ IA & Sinc. & HTTP con JSON & La persona espera el resultado del análisis; la llamada necesita tiempo máximo de espera. \\
+Postulaciones $\to$ Convocatorias & Sinc. & HTTP con JSON & Antes de aceptar una postulación comprueba que la convocatoria existe y está publicada, sin leer la base de \texttt{convocatorias}. \\
 Evaluación $\to$ Postulaciones & Sinc. & HTTP con JSON & Evaluación necesita los datos de la postulación para continuar (etiqueta \emph{consulta} del diagrama). \\
 Postulaciones $\to$ Supabase Storage & Sinc. & API HTTP del servicio & Se guardan y leen los PDF de los documentos; hay que saber si la carga se completó. \\
-Postulaciones $\to$ PostgreSQL & Sinc. & Conexión SQL & Cada servicio con datos tiene su propia base (ADR-001). \\
-Evaluación $\to$ PostgreSQL & Sinc. & Conexión SQL & Igual: base propia por servicio. \\
+Identidad $\to$ PostgreSQL & Sinc. & Conexión SQL & Cada servicio con datos tiene su propia base (ADR-003). \\
 Convocatorias $\to$ PostgreSQL & Sinc. & Conexión SQL & Igual: base propia por servicio. \\
+Postulaciones $\to$ PostgreSQL & Sinc. & Conexión SQL & Igual: base propia por servicio. \\
+Evaluación $\to$ PostgreSQL & Sinc. & Conexión SQL & Igual: base propia por servicio. \\
 Auditoría $\to$ PostgreSQL & Sinc. & Conexión SQL & Igual: base propia por servicio. \\
 Convocatorias $\to$ Cola & Asinc. & Cola de mensajes (ADR-002) & Publica el evento de convocatoria publicada sin esperar a que el receptor esté disponible. \\
+Postulaciones $\to$ Cola & Asinc. & Cola de mensajes (ADR-002) & Publica los eventos de postulación recibida y de cambio de estado; el aviso tolera retraso. \\
 Evaluación $\to$ Cola & Asinc. & Cola de mensajes (ADR-002) & Publica el evento de evaluación terminada; el aviso tolera retraso. \\
-Postulaciones $\to$ Cola & Asinc. & Cola de mensajes (ADR-002) & Publica el evento de postulación recibida; el aviso tolera retraso. \\
+Cola $\to$ Notificaciones & Asinc. & Cola de mensajes (ADR-002) & Un aviso no se pierde si notificaciones está caído: espera en la cola y, si falla tres veces, pasa a la cola de fallidos. \\
 Cola $\to$ Auditoría & Asinc. & Cola de mensajes (ADR-002) & Auditoría consume los eventos cuando puede, con confirmación de recepción. \\
-Cola $\to$ Notificaciones & Asinc. & Cola de mensajes (ADR-002) & Un aviso no se pierde si notificaciones está caído, que es la limitación del esqueleto. \\
 Auditoría $\to$ Google Drive & Sinc. & API HTTP del servicio (respaldos) & Hay que confirmar que el respaldo se escribió. \\
-Notificaciones $\to$ Correo & Sinc. & Protocolo del servicio de correo & El proveedor responde si aceptó el envío; el mecanismo exacto se define en E2. \\
+Notificaciones $\to$ Correo & Sinc. & Protocolo del servicio de correo & El proveedor responde si aceptó el envío; el mecanismo exacto se define cuando se implemente el correo. \\
 IA $\to$ Proveedores de IA & Sinc. & API HTTP del proveedor & Los proveedores (Groq, Mistral, Hugging Face) se consumen por su API; hay que limitar el tiempo de espera. \\
 \bottomrule
 \end{longtable}
 }
 
+\subsection{Eventos}
+
+Todos los eventos usan el exchange \path|ssdc.eventos| (tipo \emph{topic}) y el mismo envoltorio: \texttt{eventId}, \texttt{tipo}, \texttt{version}, \texttt{ocurridoEn} y \texttt{datos}. En E2 solo se implementa el primero.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Eventos del diseño}
+\begin{tabularx}{\linewidth}{@{}p{4.2cm}p{2.4cm}X@{}}
+\toprule
+\textbf{Clave de enrutamiento} & \textbf{Productor} & \textbf{Datos y consumidores} \\
+\midrule
+\path|convocatoria.publicada| & convocatorias & \texttt{convocatoriaId}, \texttt{titulo}. Consumen notificaciones y auditoría; en E2 solo notificaciones. \\
+\path|postulacion.recibida| & postulaciones & \texttt{postulacionId}, \texttt{convocatoriaId}. Planeado. \\
+\path|postulacion.estado-cambiado| & postulaciones & \texttt{postulacionId}, \texttt{convocatoriaId}, estado anterior y nuevo. Planeado. \\
+\path|evaluacion.terminada| & evaluacion & \texttt{postulacionId}, \texttt{convocatoriaId}, \texttt{puntajeTotal}. Planeado. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \subsection{Limitaciones conocidas}
 
 \begin{itemize}[leftmargin=*]
-  \item Los datos están en memoria; al reiniciar un servicio se pierden.
-  \item Un aviso que queda \emph{pendiente} no se reintenta: si \texttt{notificaciones} vuelve a estar disponible, ese aviso no se envía solo.
-  \item No hay autenticación entre servicios.
-  \item La llamada es síncrona: \texttt{convocatorias} espera la respuesta (hasta 2 segundos) antes de contestar.
+  \item \texttt{notificaciones} guarda los avisos en memoria; al reiniciarse los pierde.
+  \item Los servicios confían en las cabeceras \texttt{X-Usuario-*} que escribe el gateway. Se puede hacerlo porque solo el gateway se publica al host y el gateway descarta las que traiga el cliente; no hay autenticación entre servicios dentro de la red de Docker.
+  \item Los reintentos del gateway se limitan a \texttt{GET}. Una orden (\texttt{POST}) que falla por timeout no se repite, y el usuario debe decidir si volver a enviarla.
+  \item La entrega de eventos es al menos una vez; la idempotencia depende de que cada consumidor revise el \texttt{eventId}.
 \end{itemize}
-
-\subsection{Propuesta para el ADR-002}
-
-La decisión definitiva del mecanismo se toma en el ADR-002 con el Arquitecto. Como punto de partida, se propone separar dos tipos de comunicación:
-
-\begin{itemize}[leftmargin=*]
-  \item \textbf{Consultas}, que necesitan respuesta inmediata: HTTP síncrono, con tiempo máximo de espera.
-  \item \textbf{Avisos}, que toleran retraso, como las notificaciones: mensajería asíncrona con confirmación de recepción y cola de mensajes fallidos, de modo que un aviso no se pierda si el servicio receptor está caído.
-\end{itemize}
-
-Esta propuesta responde a la limitación del aviso \emph{pendiente} y se relaciona con el requisito RNF-07 (tolerancia a fallos). Está sin implementar: el esqueleto actual solo usa HTTP.
