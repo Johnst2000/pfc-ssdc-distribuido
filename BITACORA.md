@@ -265,3 +265,24 @@ Registro de las sesiones de trabajo del equipo (fecha, integrantes presentes, de
 - Plazo de 3 s por solicitud en el gateway, con los reintentos de `GET` dentro del plazo (ADR-004).
 
 **Commits:** `f370959`, `07d25c9`, `054bbe5`, `2e82ba4`, `a254abf`, `6956b53`.
+
+## 3 de diciembre de 2026 — Identidad en Java (Spring Boot)
+
+**Registrado por:** Aldair Herrera Barco
+**Presentes:** Aldair Herrera Barco
+
+**Trabajo realizado**
+
+- Por el cambio de stack a Java (sección 11 del contrato), se porta `identidad` desde Python a Spring Boot 4.1.3 con Java 25 y Maven, a partir de `src/plantilla-java/`. Se elimina la versión en Python en el mismo commit.
+- Esquema con Flyway (`V1__crear_usuarios_y_refresh_tokens.sql`) y `ddl-auto=validate`; entidades JPA para `usuarios` y `refresh_tokens`.
+- Contraseñas con BCrypt (`spring-security-crypto`) y JWT RS256 con `jjwt` 0.11.5, como en CHRSweb. Se mantienen los claims, la vida de los tokens y la rotación del refresh de la versión anterior.
+- Errores con `ProblemDetail` y los tipos del catálogo de la sección 6 (`credenciales-invalidas`, `refresh-invalido`, `validacion`).
+- Se agregan tres pruebas JUnit: claims del token de acceso verificados con la clave pública, rechazo del token de acceso usado como refresh y conservación de las claves al reiniciar.
+- Se probó con Docker contra PostgreSQL 16: Flyway creó las tablas, Hibernate las validó y el login devolvió el par de tokens con `expiresIn` de 900.
+- Uso de IA: Claude (Opus 5.5) para portar el código de Python a Java; la prueba con Docker la hice en mi máquina.
+
+**Problemas resueltos**
+
+- Un `git pull` con cambios de otros integrantes generó un commit de merge; se confirmó sin conflictos.
+
+**Commits:** `18b69af`, `f10992c`, `2f8d62e`.
