@@ -1,0 +1,24 @@
+\emergencystretch=3em
+\subsection{Silva Triviño John Jairo (Líder de Desarrollo)}
+
+\paragraph{Herramienta.} Claude (Anthropic).
+
+\paragraph{Para qué se usó.} Se utilizó como herramienta de 
+apoyo para resolver dudas relacionadas con la implementación 
+de los servicios \path|convocatorias| y \path|notificaciones|, 
+la configuración de Docker y el manejo de RabbitMQ. También 
+se consultó para identificar posibles errores en el código, 
+revisar algunos casos de prueba y mejorar la redacción de 
+ciertas secciones del documento.
+
+\paragraph{Cómo se verificó.} Se revisaron las sugerencias 
+de la herramienta antes de aplicarlas al proyecto. Ejecuté 
+las pruebas unitarias con \texttt{mvn test} (7 en 
+\texttt{convocatorias} y 6 en \texttt{notificaciones}) y 
+comprobé el funcionamiento de los servicios mediante Docker. 
+Realicé pruebas de publicación de convocatorias, respuestas 
+ante errores, consumo de notificaciones y comunicación 
+mediante el gateway. Los resultados obtenidos fueron 
+documentados y respaldados con las capturas almacenadas en 
+\texttt{evidencias/}. No se realizaron mediciones de tiempos 
+de respuesta ni pruebas de carga.
