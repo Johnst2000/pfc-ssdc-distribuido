@@ -1,0 +1,1101 @@
+openapi: 3.0.3
+info:
+  title: API REST de Postulaciones del SSDC distribuido
+  version: 2.0.0
+  description: Contrato del taller GA-TL-03 para recibir hojas de vida y consultar o actualizar el estado de
+    las postulaciones. Las cinco operaciones están planeadas para E3. Los ejemplos describen el comportamiento
+    diseñado. Mientras el servicio no esté disponible, el gateway debe responder 503. Fechas en ISO 8601 UTC
+    y errores en application/problem+json.
+servers:
+- url: http://localhost:8000
+  description: Gateway (único punto de entrada)
+tags:
+- name: Postulaciones
+paths:
+  /api/v1/postulaciones:
+    post:
+      tags:
+      - Postulaciones
+      summary: Enviar una postulación con su hoja de vida en PDF
+      description: |
+        No implementado en la prueba de concepto de E2.
+
+        Crea la postulación del usuario autenticado; su identificador sale de `X-Usuario-Id`.
+        Antes de guardar, `postulaciones` consulta `GET /api/v1/convocatorias/{id}` a `convocatorias`
+        (sin acceder a su base): si la convocatoria no existe o no está `publicada`, responde 404.
+        La postulación nace en estado `recibida` y se publica el evento `postulacion.recibida`.
+        Si el evento no se puede publicar, la postulación no se guarda y se responde 503.
+      operationId: crearPostulacion
+      x-estado: planeado
+      x-roles:
+      - POSTULANTE
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PostulacionCrear'
+            encoding:
+              archivo:
+                contentType: application/pdf
+            example:
+              convocatoriaId: 7
+              nombreCompleto: Marcela Andrade Zambrano
+              correoContacto: marcela.andrade@example.com
+              tituloCuartoNivel: Magíster en Ingeniería de Software
+              aniosExperienciaDocente: 6
+              archivo: hoja_de_vida_andrade.pdf
+      responses:
+        '201':
+          description: Postulación creada y hoja de vida almacenada
+          headers:
+            Location:
+              description: URL de la postulación creada
+              schema:
+                type: string
+                example: /api/v1/postulaciones/1042
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Postulacion'
+              example:
+                id: 1042
+                convocatoriaId: 7
+                postulante:
+                  id: 6f1d2a52-3c1e-4b9a-8f0e-5a7d2c9b1e44
+                  nombreCompleto: Marcela Andrade Zambrano
+                  correo: marcela.andrade@example.com
+                tituloCuartoNivel: Magíster en Ingeniería de Software
+                aniosExperienciaDocente: 6
+                estado: recibida
+                fechaEnvio: '2026-12-02T15:15:30Z'
+                hojaDeVida:
+                  nombreArchivo: hoja_de_vida_andrade.pdf
+                  tamanioBytes: 482311
+                  urlDescarga: https://storage.example.com/postulaciones/1042/hoja_de_vida_andrade.pdf?token=abc123
+                  venceEn: '2026-12-02T16:15:30Z'
+        '400':
+          description: Solicitud mal formada
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/solicitud-malformada
+                title: Solicitud mal formada
+                status: 400
+                detail: El cuerpo multipart está mal formado o falta su delimitador.
+                instance: /api/v1/postulaciones
+        '401':
+          description: Falta el token (`/errores/no-autenticado`) o es inválido, vencido o mal firmado (`/errores/token-invalido`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/token-invalido
+                title: Token inválido
+                status: 401
+                detail: El token está vencido o no tiene una firma válida.
+                instance: /api/v1/postulaciones
+        '403':
+          description: El rol del usuario no tiene acceso a la ruta (`/errores/prohibido`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/prohibido
+                title: Acceso prohibido
+                status: 403
+                detail: Su rol no tiene acceso a este recurso.
+                instance: /api/v1/postulaciones
+        '404':
+          description: No encontrado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/no-encontrado
+                title: No encontrado
+                status: 404
+                detail: La convocatoria 7 no existe o no está publicada.
+                instance: /api/v1/postulaciones
+        '409':
+          description: El usuario ya tiene una postulación en esa convocatoria (`/errores/postulacion-duplicada`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/postulacion-duplicada
+                title: Postulación duplicada
+                status: 409
+                detail: Ya existe una postulación suya en la convocatoria 7.
+                instance: /api/v1/postulaciones
+        '422':
+          description: Cuerpo o parámetros inválidos (`/errores/validacion`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaValidacion'
+              example:
+                type: /errores/validacion
+                title: Datos inválidos
+                status: 422
+                detail: La solicitud tiene campos inválidos.
+                instance: /api/v1/postulaciones
+                errores:
+                - campo: correoContacto
+                  motivo: Debe ser un correo válido.
+        '429':
+          description: Demasiadas solicitudes (`/errores/limite-superado`)
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/limite-superado
+                title: Límite de solicitudes superado
+                status: 429
+                detail: Superó el límite de solicitudes por minuto.
+                instance: /api/v1/postulaciones
+        '500':
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Error interno del servidor
+                status: 500
+                detail: Ocurrió un error interno.
+                instance: /api/v1/postulaciones
+        '503':
+          description: |
+            RabbitMQ no responde (`/errores/broker-no-disponible`; la operación no se completa) o el servicio
+            destino no responde (`/errores/servicio-no-disponible`)
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/broker-no-disponible
+                title: Broker no disponible
+                status: 503
+                detail: No se pudo publicar el evento. La operación no se completó.
+                instance: /api/v1/postulaciones
+    get:
+      tags:
+      - Postulaciones
+      summary: Listar las postulaciones
+      description: |
+        No implementado en la prueba de concepto de E2.
+
+        Devuelve una página de postulaciones, de la más reciente a la más antigua. El servicio filtra por
+        `X-Usuario-Id` cuando el rol es `POSTULANTE`; los demás roles ven todas.
+
+        Si el filtro `convocatoriaId` identifica una convocatoria inexistente, devuelve 404. Un filtro válido sin coincidencias devuelve 200 con `items: []`.
+      operationId: listarPostulaciones
+      x-estado: planeado
+      x-roles:
+      - ADMINISTRADOR
+      - REVISOR
+      - EVALUADOR
+      - POSTULANTE
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - name: convocatoriaId
+        in: query
+        description: Filtra por convocatoria
+        schema:
+          type: integer
+          minimum: 1
+        example: 7
+      - name: estado
+        in: query
+        description: Filtra por estado de la postulación
+        schema:
+          $ref: '#/components/schemas/EstadoPostulacion'
+        example: recibida
+      responses:
+        '200':
+          description: Página de postulaciones
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaPostulaciones'
+              example:
+                items:
+                - id: 1042
+                  convocatoriaId: 7
+                  postulante:
+                    id: 6f1d2a52-3c1e-4b9a-8f0e-5a7d2c9b1e44
+                    nombreCompleto: Marcela Andrade Zambrano
+                    correo: marcela.andrade@example.com
+                  tituloCuartoNivel: Magíster en Ingeniería de Software
+                  aniosExperienciaDocente: 6
+                  estado: recibida
+                  fechaEnvio: '2026-12-02T15:15:30Z'
+                  hojaDeVida:
+                    nombreArchivo: hoja_de_vida_andrade.pdf
+                    tamanioBytes: 482311
+                    urlDescarga: https://storage.example.com/postulaciones/1042/hoja_de_vida_andrade.pdf?token=abc123
+                    venceEn: '2026-12-02T16:15:30Z'
+                page: 1
+                size: 10
+                total: 1
+        '400':
+          description: Solicitud mal formada
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/solicitud-malformada
+                title: Solicitud mal formada
+                status: 400
+                detail: La codificación de la URL o de sus parámetros no se puede leer.
+                instance: /api/v1/postulaciones
+        '401':
+          description: Falta el token (`/errores/no-autenticado`) o es inválido, vencido o mal firmado (`/errores/token-invalido`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/token-invalido
+                title: Token inválido
+                status: 401
+                detail: El token está vencido o no tiene una firma válida.
+                instance: /api/v1/postulaciones
+        '404':
+          description: No encontrado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/no-encontrado
+                title: No encontrado
+                status: 404
+                detail: No existe la convocatoria 99 indicada en el filtro.
+                instance: /api/v1/postulaciones
+        '422':
+          description: Cuerpo o parámetros inválidos (`/errores/validacion`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaValidacion'
+              example:
+                type: /errores/validacion
+                title: Datos inválidos
+                status: 422
+                detail: La solicitud tiene campos inválidos.
+                instance: /api/v1/postulaciones
+                errores:
+                - campo: size
+                  motivo: Debe ser menor o igual a 50.
+        '429':
+          description: Demasiadas solicitudes (`/errores/limite-superado`)
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/limite-superado
+                title: Límite de solicitudes superado
+                status: 429
+                detail: Superó el límite de solicitudes por minuto.
+                instance: /api/v1/postulaciones
+        '500':
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Error interno del servidor
+                status: 500
+                detail: Ocurrió un error interno.
+                instance: /api/v1/postulaciones
+        '503':
+          description: El servicio destino no responde o el circuito está abierto (`/errores/servicio-no-disponible`)
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/servicio-no-disponible
+                title: Servicio no disponible
+                status: 503
+                detail: El servicio postulaciones no responde.
+                instance: /api/v1/postulaciones
+  /api/v1/postulaciones/{id}:
+    get:
+      tags:
+      - Postulaciones
+      summary: Consultar una postulación
+      description: |
+        No implementado en la prueba de concepto de E2.
+
+        Devuelve la postulación con su estado actual y la URL temporal para abrir la hoja de vida.
+        El `POSTULANTE` solo puede consultar una postulación propia; si no lo es, responde 403.
+      operationId: obtenerPostulacion
+      x-estado: planeado
+      x-roles:
+      - ADMINISTRADOR
+      - REVISOR
+      - EVALUADOR
+      - POSTULANTE
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/PostulacionId'
+      responses:
+        '200':
+          description: Postulación encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Postulacion'
+              example:
+                id: 1042
+                convocatoriaId: 7
+                postulante:
+                  id: 6f1d2a52-3c1e-4b9a-8f0e-5a7d2c9b1e44
+                  nombreCompleto: Marcela Andrade Zambrano
+                  correo: marcela.andrade@example.com
+                tituloCuartoNivel: Magíster en Ingeniería de Software
+                aniosExperienciaDocente: 6
+                estado: en_revision
+                fechaEnvio: '2026-12-02T15:15:30Z'
+                hojaDeVida:
+                  nombreArchivo: hoja_de_vida_andrade.pdf
+                  tamanioBytes: 482311
+                  urlDescarga: https://storage.example.com/postulaciones/1042/hoja_de_vida_andrade.pdf?token=abc123
+                  venceEn: '2026-12-02T16:15:30Z'
+        '400':
+          description: Solicitud mal formada
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/solicitud-malformada
+                title: Solicitud mal formada
+                status: 400
+                detail: La codificación de la URL o de sus parámetros no se puede leer.
+                instance: /api/v1/postulaciones/1042
+        '401':
+          description: Falta el token (`/errores/no-autenticado`) o es inválido, vencido o mal firmado (`/errores/token-invalido`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/token-invalido
+                title: Token inválido
+                status: 401
+                detail: El token está vencido o no tiene una firma válida.
+                instance: /api/v1/postulaciones/1042
+        '403':
+          description: El rol del usuario no tiene acceso a la ruta (`/errores/prohibido`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/prohibido
+                title: Acceso prohibido
+                status: 403
+                detail: Su rol no tiene acceso a este recurso.
+                instance: /api/v1/postulaciones/1042
+        '404':
+          description: No encontrado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/no-encontrado
+                title: No encontrado
+                status: 404
+                detail: No existe la postulación 1042.
+                instance: /api/v1/postulaciones/1042
+        '422':
+          description: Cuerpo o parámetros inválidos (`/errores/validacion`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaValidacion'
+              example:
+                type: /errores/validacion
+                title: Datos inválidos
+                status: 422
+                detail: La solicitud tiene campos inválidos.
+                instance: /api/v1/postulaciones/0
+                errores:
+                - campo: id
+                  motivo: Debe ser un entero mayor o igual a 1.
+        '429':
+          description: Demasiadas solicitudes (`/errores/limite-superado`)
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/limite-superado
+                title: Límite de solicitudes superado
+                status: 429
+                detail: Superó el límite de solicitudes por minuto.
+                instance: /api/v1/postulaciones/1042
+        '500':
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Error interno del servidor
+                status: 500
+                detail: Ocurrió un error interno.
+                instance: /api/v1/postulaciones/1042
+        '503':
+          description: El servicio destino no responde o el circuito está abierto (`/errores/servicio-no-disponible`)
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/servicio-no-disponible
+                title: Servicio no disponible
+                status: 503
+                detail: El servicio postulaciones no responde.
+                instance: /api/v1/postulaciones/1042
+  /api/v1/postulaciones/{id}/estado:
+    put:
+      tags:
+      - Postulaciones
+      summary: Cambiar el estado de una postulación
+      description: |
+        No implementado en la prueba de concepto de E2.
+
+        Reemplaza el estado y registra el cambio en el historial (estado anterior, nuevo, fecha, responsable
+        y motivo). Los estados se recorren en orden: `recibida`, `en_revision`, `llamada_a_entrevista`,
+        `evaluada`, `enviada_a_autoridades`; saltar o retroceder responde 409. Después de guardar se publica
+        el evento `postulacion.estado-cambiado`; si el evento no se puede publicar, el estado no cambia y se
+        responde 503.
+      operationId: cambiarEstadoPostulacion
+      x-estado: planeado
+      x-roles:
+      - EVALUADOR
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/PostulacionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambioEstado'
+            example:
+              estado: en_revision
+              motivo: Documentación completa, pasa a revisión de la matriz
+      responses:
+        '200':
+          description: Estado actualizado y evento enviado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultadoCambioEstado'
+              example:
+                postulacion:
+                  id: 1042
+                  convocatoriaId: 7
+                  postulante:
+                    id: 6f1d2a52-3c1e-4b9a-8f0e-5a7d2c9b1e44
+                    nombreCompleto: Marcela Andrade Zambrano
+                    correo: marcela.andrade@example.com
+                  tituloCuartoNivel: Magíster en Ingeniería de Software
+                  aniosExperienciaDocente: 6
+                  estado: en_revision
+                  fechaEnvio: '2026-12-02T15:15:30Z'
+                  hojaDeVida:
+                    nombreArchivo: hoja_de_vida_andrade.pdf
+                    tamanioBytes: 482311
+                    urlDescarga: https://storage.example.com/postulaciones/1042/hoja_de_vida_andrade.pdf?token=abc123
+                    venceEn: '2026-12-02T16:15:30Z'
+                evento: publicado
+        '400':
+          description: Solicitud mal formada
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/solicitud-malformada
+                title: Solicitud mal formada
+                status: 400
+                detail: El cuerpo JSON está mal formado y no se puede leer.
+                instance: /api/v1/postulaciones/1042/estado
+        '401':
+          description: Falta el token (`/errores/no-autenticado`) o es inválido, vencido o mal firmado (`/errores/token-invalido`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/token-invalido
+                title: Token inválido
+                status: 401
+                detail: El token está vencido o no tiene una firma válida.
+                instance: /api/v1/postulaciones/1042/estado
+        '403':
+          description: El rol del usuario no tiene acceso a la ruta (`/errores/prohibido`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/prohibido
+                title: Acceso prohibido
+                status: 403
+                detail: Su rol no tiene acceso a este recurso.
+                instance: /api/v1/postulaciones/1042/estado
+        '404':
+          description: No encontrado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/no-encontrado
+                title: No encontrado
+                status: 404
+                detail: No existe la postulación 1042.
+                instance: /api/v1/postulaciones/1042/estado
+        '409':
+          description: El cambio no respeta el orden de los estados (`/errores/transicion-invalida`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/transicion-invalida
+                title: Transición de estado inválida
+                status: 409
+                detail: No se puede pasar de recibida a evaluada.
+                instance: /api/v1/postulaciones/1042/estado
+        '422':
+          description: Cuerpo o parámetros inválidos (`/errores/validacion`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaValidacion'
+              example:
+                type: /errores/validacion
+                title: Datos inválidos
+                status: 422
+                detail: La solicitud tiene campos inválidos.
+                instance: /api/v1/postulaciones/1042/estado
+                errores:
+                - campo: estado
+                  motivo: Debe corresponder a una etapa válida.
+        '429':
+          description: Demasiadas solicitudes (`/errores/limite-superado`)
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/limite-superado
+                title: Límite de solicitudes superado
+                status: 429
+                detail: Superó el límite de solicitudes por minuto.
+                instance: /api/v1/postulaciones/1042/estado
+        '500':
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Error interno del servidor
+                status: 500
+                detail: Ocurrió un error interno.
+                instance: /api/v1/postulaciones/1042/estado
+        '503':
+          description: |
+            RabbitMQ no responde (`/errores/broker-no-disponible`; la operación no se completa) o el servicio
+            destino no responde (`/errores/servicio-no-disponible`)
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/broker-no-disponible
+                title: Broker no disponible
+                status: 503
+                detail: No se pudo publicar el evento. La operación no se completó.
+                instance: /api/v1/postulaciones/1042/estado
+  /api/v1/postulaciones/{id}/historial:
+    get:
+      tags:
+      - Postulaciones
+      summary: Listar el historial de estados de una postulación
+      description: |
+        No implementado en la prueba de concepto de E2.
+
+        Devuelve, de la más reciente a la más antigua, cada cambio de estado con su fecha.
+        El `POSTULANTE` solo puede consultar el historial de una postulación propia; si no lo es, responde 403.
+      operationId: listarHistorialPostulacion
+      x-estado: planeado
+      x-roles:
+      - ADMINISTRADOR
+      - REVISOR
+      - EVALUADOR
+      - POSTULANTE
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/PostulacionId'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Página del historial
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaHistorial'
+              example:
+                items:
+                - estadoAnterior: recibida
+                  estado: en_revision
+                  fecha: '2026-12-03T14:40:00Z'
+                  responsable: Coordinación de la carrera
+                  motivo: Documentación completa, pasa a revisión de la matriz
+                - estadoAnterior: null
+                  estado: recibida
+                  fecha: '2026-12-02T15:15:30Z'
+                  responsable: Sistema
+                  motivo: null
+                page: 1
+                size: 10
+                total: 2
+        '400':
+          description: Solicitud mal formada
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/solicitud-malformada
+                title: Solicitud mal formada
+                status: 400
+                detail: La codificación de la URL o de sus parámetros no se puede leer.
+                instance: /api/v1/postulaciones/1042/historial
+        '401':
+          description: Falta el token (`/errores/no-autenticado`) o es inválido, vencido o mal firmado (`/errores/token-invalido`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/token-invalido
+                title: Token inválido
+                status: 401
+                detail: El token está vencido o no tiene una firma válida.
+                instance: /api/v1/postulaciones/1042/historial
+        '403':
+          description: El rol del usuario no tiene acceso a la ruta (`/errores/prohibido`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/prohibido
+                title: Acceso prohibido
+                status: 403
+                detail: Su rol no tiene acceso a este recurso.
+                instance: /api/v1/postulaciones/1042/historial
+        '404':
+          description: No encontrado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/no-encontrado
+                title: No encontrado
+                status: 404
+                detail: No existe la postulación 1042.
+                instance: /api/v1/postulaciones/1042/historial
+        '422':
+          description: Cuerpo o parámetros inválidos (`/errores/validacion`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaValidacion'
+              example:
+                type: /errores/validacion
+                title: Datos inválidos
+                status: 422
+                detail: La solicitud tiene campos inválidos.
+                instance: /api/v1/postulaciones/1042/historial
+                errores:
+                - campo: size
+                  motivo: Debe ser menor o igual a 50.
+        '429':
+          description: Demasiadas solicitudes (`/errores/limite-superado`)
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/limite-superado
+                title: Límite de solicitudes superado
+                status: 429
+                detail: Superó el límite de solicitudes por minuto.
+                instance: /api/v1/postulaciones/1042/historial
+        '500':
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Error interno del servidor
+                status: 500
+                detail: Ocurrió un error interno.
+                instance: /api/v1/postulaciones/1042/historial
+        '503':
+          description: El servicio destino no responde o el circuito está abierto (`/errores/servicio-no-disponible`)
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/servicio-no-disponible
+                title: Servicio no disponible
+                status: 503
+                detail: El servicio postulaciones no responde.
+                instance: /api/v1/postulaciones/1042/historial
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT firmado con RS256 por el servicio de identidad.
+  schemas:
+    PostulacionCrear:
+      type: object
+      required:
+      - convocatoriaId
+      - nombreCompleto
+      - correoContacto
+      - tituloCuartoNivel
+      - aniosExperienciaDocente
+      - archivo
+      properties:
+        convocatoriaId:
+          type: integer
+          minimum: 1
+          description: Convocatoria a la que se postula
+        nombreCompleto:
+          type: string
+          minLength: 3
+          maxLength: 150
+          description: Nombre que declara el postulante (`postulaciones` no lee la base de `identidad`)
+        correoContacto:
+          type: string
+          format: email
+          description: Correo donde el postulante recibe avisos
+        tituloCuartoNivel:
+          type: string
+          minLength: 3
+          maxLength: 150
+          description: Título de cuarto nivel que declara el postulante
+        aniosExperienciaDocente:
+          type: integer
+          minimum: 0
+          maximum: 60
+          description: Años de experiencia docente que declara el postulante
+        archivo:
+          type: string
+          format: binary
+          description: Hoja de vida en PDF, de hasta 5 MB
+    Postulacion:
+      type: object
+      required:
+      - id
+      - convocatoriaId
+      - postulante
+      - tituloCuartoNivel
+      - aniosExperienciaDocente
+      - estado
+      - fechaEnvio
+      - hojaDeVida
+      properties:
+        id:
+          type: integer
+        convocatoriaId:
+          type: integer
+        postulante:
+          $ref: '#/components/schemas/PostulanteResumen'
+        tituloCuartoNivel:
+          type: string
+        aniosExperienciaDocente:
+          type: integer
+          minimum: 0
+        estado:
+          $ref: '#/components/schemas/EstadoPostulacion'
+        fechaEnvio:
+          type: string
+          format: date-time
+        hojaDeVida:
+          $ref: '#/components/schemas/DocumentoPdf'
+    Problema:
+      type: object
+      description: Detalle de problema según RFC 9457
+      required:
+      - type
+      - title
+      - status
+      properties:
+        type:
+          type: string
+          example: /errores/no-encontrado
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+    ProblemaValidacion:
+      allOf:
+      - $ref: '#/components/schemas/Problema'
+      - type: object
+        required:
+        - errores
+        properties:
+          errores:
+            type: array
+            items:
+              type: object
+              required:
+              - campo
+              - motivo
+              properties:
+                campo:
+                  type: string
+                motivo:
+                  type: string
+    EstadoPostulacion:
+      type: string
+      description: Etapa en la que se encuentra la postulación
+      enum:
+      - recibida
+      - en_revision
+      - llamada_a_entrevista
+      - evaluada
+      - enviada_a_autoridades
+    PaginaPostulaciones:
+      type: object
+      required:
+      - items
+      - page
+      - size
+      - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Postulacion'
+        page:
+          type: integer
+        size:
+          type: integer
+        total:
+          type: integer
+    CambioEstado:
+      type: object
+      required:
+      - estado
+      - motivo
+      properties:
+        estado:
+          $ref: '#/components/schemas/EstadoPostulacion'
+        motivo:
+          type: string
+          maxLength: 300
+          description: Motivo del cambio de estado registrado para auditoría.
+          minLength: 1
+    ResultadoCambioEstado:
+      type: object
+      required:
+      - postulacion
+      - evento
+      properties:
+        postulacion:
+          $ref: '#/components/schemas/Postulacion'
+        evento:
+          type: string
+          enum:
+          - publicado
+    PaginaHistorial:
+      type: object
+      required:
+      - items
+      - page
+      - size
+      - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EntradaHistorial'
+        page:
+          type: integer
+        size:
+          type: integer
+        total:
+          type: integer
+    PostulanteResumen:
+      type: object
+      required:
+      - id
+      - nombreCompleto
+      - correo
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identificador del usuario en `identidad` (el `sub` del token)
+        nombreCompleto:
+          type: string
+        correo:
+          type: string
+          format: email
+    DocumentoPdf:
+      type: object
+      required:
+      - nombreArchivo
+      - tamanioBytes
+      - urlDescarga
+      - venceEn
+      properties:
+        nombreArchivo:
+          type: string
+        tamanioBytes:
+          type: integer
+          minimum: 1
+        urlDescarga:
+          type: string
+          format: uri
+          description: URL temporal para abrir el PDF
+        venceEn:
+          type: string
+          format: date-time
+          description: Momento en que la URL deja de funcionar
+    EntradaHistorial:
+      type: object
+      required:
+      - estado
+      - fecha
+      - responsable
+      properties:
+        estadoAnterior:
+          type: string
+          nullable: true
+          description: Estado previo al cambio; nulo en el envío inicial
+          pattern: ^(recibida|en_revision|llamada_a_entrevista|evaluada|enviada_a_autoridades)$
+        estado:
+          $ref: '#/components/schemas/EstadoPostulacion'
+        fecha:
+          type: string
+          format: date-time
+        responsable:
+          type: string
+          description: Quién hizo el cambio; `Sistema` en el envío inicial
+        motivo:
+          type: string
+          nullable: true
+  headers:
+    RetryAfter:
+      description: Segundos que el cliente debe esperar antes de reintentar
+      schema:
+        type: integer
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Número de página, desde 1
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Size:
+      name: size
+      in: query
+      description: Elementos por página
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 10
+    PostulacionId:
+      name: id
+      in: path
+      required: true
+      description: Identificador de la postulación
+      schema:
+        type: integer
+        minimum: 1
+      example: 1042
