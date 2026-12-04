@@ -1,0 +1,92 @@
+\section{Comunicación asíncrona con RabbitMQ}
+\emergencystretch=3em
+
+En E1, \texttt{convocatorias} avisaba a \texttt{notificaciones} con una llamada HTTP directa. Si \texttt{notificaciones} estaba detenido, la respuesta era \texttt{notificacion: pendiente} y ese aviso no se volvía a enviar. En E2 el aviso viaja por RabbitMQ, como decide el ADR-004. Esta sección describe cómo quedó implementado y qué garantías da. Los valores son los del contrato de integración, sección 7.
+
+\subsection{Elementos del broker}
+
+RabbitMQ 3.13 (imagen \texttt{rabbitmq:3-management}) se levanta en el compose. Un contenedor aparte, \texttt{rabbitmq-init}, importa \path|rabbitmq/definitions.json| por la API del panel (\texttt{POST /api/definitions}) y termina con código 0. Así el exchange y las colas existen aunque \texttt{notificaciones} esté detenido cuando se publica. El archivo no lleva usuarios ni contraseñas: el usuario sale de \texttt{RABBITMQ\_USER} y \texttt{RABBITMQ\_PASSWORD} del \texttt{.env}.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Elementos que crea \texttt{definitions.json}}
+\begin{tabularx}{\linewidth}{@{}p{5.3cm}p{2.1cm}X@{}}
+\toprule
+\textbf{Elemento} & \textbf{Tipo} & \textbf{Detalle} \\
+\midrule
+\path|ssdc.eventos| & \emph{topic} & Exchange durable al que publican los servicios. \\
+\path|ssdc.eventos.dlx| & \emph{fanout} & Exchange durable de mensajes fallidos. \\
+\path|notificaciones.convocatoria-publicada| & cola & Durable. Enlazada a \texttt{ssdc.eventos} con la clave \texttt{convocatoria.publicada}. Su argumento \texttt{x-dead-letter-exchange} apunta a \texttt{ssdc.eventos.dlx}. \\
+\path|notificaciones.convocatoria-publicada.dlq| & cola & Durable. Recibe lo que \texttt{notificaciones} rechaza. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+El puerto AMQP (5672) solo es accesible dentro de la red \texttt{ssdc-red}. El panel (15672) se publica únicamente en 127.0.0.1, es decir, desde el equipo local.
+
+\subsection{Publicación en \texttt{convocatorias}}
+
+Al publicar una convocatoria, el servicio construye el evento con el envoltorio del contrato:
+
+\begin{verbatim}
+{
+  "eventId": "3f1c2e8a-9b0d-4a77-8a5e-2c1d6f0b7e11",
+  "tipo": "ConvocatoriaPublicada",
+  "version": 1,
+  "ocurridoEn": "2026-12-04T15:04:05Z",
+  "datos": { "convocatoriaId": 1, "titulo": "..." }
+}
+\end{verbatim}
+
+Se envía con Spring AMQP como mensaje persistente, con el \texttt{eventId} también como identificador del mensaje, y se espera la confirmación del broker (\emph{publisher confirm}, hasta 3 segundos; la conexión se intenta durante 2 segundos como máximo). El orden dentro del servicio es deliberado:
+
+\begin{enumerate}[leftmargin=*]
+  \item Se bloquea la fila de la convocatoria y se comprueba que no esté ya publicada (si lo está, 409 \texttt{ya-publicada}).
+  \item Se publica el evento y se espera la confirmación.
+  \item Solo entonces se marca la convocatoria como \texttt{publicada}. Si el broker no confirma, se responde 503 \texttt{broker-no-disponible} y el estado queda en \texttt{borrador}.
+\end{enumerate}
+
+Con este orden no se presenta como exitosa una operación que no se completó (RNF-07). Tiene un límite conocido: si la confirmación de la base de datos fallara después de publicar, el evento ya habría salido sin que la convocatoria cambie de estado. Un patrón \emph{outbox} (guardar el evento en la misma transacción y publicarlo después) lo evitaría; no se implementó en E2.
+
+\subsection{Consumo en \texttt{notificaciones}}
+
+\texttt{notificaciones} escucha la cola \texttt{notificaciones.convocatoria-publicada} con confirmación manual (\emph{ack}) y un mensaje a la vez. Por cada mensaje:
+
+\begin{itemize}[leftmargin=*]
+  \item Lee el cuerpo y valida el \texttt{eventId}, el \texttt{tipo} y los datos. Si es válido, lo guarda en memoria y lo confirma.
+  \item Si el \texttt{eventId} ya estaba guardado, lo confirma sin guardarlo otra vez.
+  \item Si falla, lo intenta tres veces con 1 segundo de espera entre intentos. Después lo rechaza sin reencolar (\emph{reject}), y RabbitMQ lo envía a la cola de fallidos por el exchange \texttt{ssdc.eventos.dlx}.
+\end{itemize}
+
+La lista que ve el usuario sale de \texttt{GET /api/v1/notificaciones}, con la más reciente primero.
+
+\subsection{Garantías y comportamiento observado}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Garantías del canal asíncrono}
+\begin{tabularx}{\linewidth}{@{}p{3.6cm}X@{}}
+\toprule
+\textbf{Aspecto} & \textbf{Cómo se logra} \\
+\midrule
+No perder el aviso si el consumidor está caído & La cola es durable y el mensaje es persistente: espera en la cola hasta que \texttt{notificaciones} vuelve. \\
+No dar por hecho lo que no ocurrió & El estado cambia solo después de la confirmación del broker. \\
+Entrega al menos una vez & El consumidor confirma después de procesar; un reenvío puede repetir el mensaje, y se ignora por \texttt{eventId}. \\
+Mensajes que no se pueden procesar & Tres intentos y cola de fallidos, sin bloquear la cola principal. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Lo observado en el compose el 4 de diciembre de 2026 está detallado en la sección 26. En resumen: al publicar, el mensaje apareció en la cola (\path|08-convocatorias-evento-en-cola.png|); con \texttt{notificaciones} en Java, el aviso llegó a la lista de la API (\path|21-e2e-notificacion-recibida.png|); y un mensaje con un cuerpo que no era JSON, publicado a mano desde el panel, produjo tres intentos fallidos en los registros y quedó en la cola de fallidos (\path|14-notificaciones-tres-intentos-en-logs.png|, \path|15-notificaciones-dlq-con-un-mensaje.png|).
+
+\subsection{Limitaciones}
+
+\begin{itemize}[leftmargin=*]
+  \item \texttt{notificaciones} guarda los avisos y los \texttt{eventId} vistos en memoria. Al reiniciarse los pierde, y un reenvío posterior podría repetir un aviso.
+  \item Los tres intentos del consumidor son iguales ante cualquier fallo, incluso ante uno que no tiene arreglo, como un cuerpo que no es JSON. En ese caso el mensaje pasa a la cola de fallidos después de esperar 2 segundos de más.
+  \item No hay un proceso que revise o reprocese la cola de fallidos; hoy solo se ve en el panel.
+  \item Solo el evento \texttt{convocatoria.publicada} está implementado. Los demás eventos del contrato (postulación recibida, cambio de estado y evaluación terminada) siguen planeados.
+  \item El patrón \emph{outbox} descrito arriba no está implementado.
+\end{itemize}
