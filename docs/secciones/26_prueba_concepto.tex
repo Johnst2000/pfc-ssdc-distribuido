@@ -1,0 +1,93 @@
+\section{Prueba de concepto de E2}
+\emergencystretch=3em
+
+Esta sección recoge lo que se ejecutó y observó con los cuatro servicios en Java dentro de Docker Compose. Todas las pruebas son del 4 de diciembre de 2026, hechas por John Silva Triviño en la máquina DESKTOP-H4C4SME con Docker Desktop y el repositorio clonado en su equipo. Las capturas están en la carpeta \texttt{evidencias/} y se citan por su nombre.
+
+\subsection{Cómo se ejecuta}
+
+Desde la raíz del repositorio, con un archivo \texttt{.env} creado a partir de \texttt{.env.example}:
+
+\begin{verbatim}
+docker compose up --build -d
+docker compose ps -a
+\end{verbatim}
+
+El compose levanta ocho contenedores: RabbitMQ, \texttt{rabbitmq-init}, las bases \texttt{db-identidad} y \texttt{db-convocatorias}, y los servicios \texttt{identidad}, \texttt{convocatorias}, \texttt{notificaciones} y \texttt{gateway}. \texttt{rabbitmq-init} termina con código 0 una vez que carga el exchange y las colas. Los otros siete quedan en estado \emph{healthy}. Solo el gateway (puerto 8000) y el panel de RabbitMQ (127.0.0.1:15672) se publican al equipo.
+
+Para repetir las pruebas con las convocatorias de ejemplo en \texttt{borrador}, se borran los volúmenes con \texttt{docker compose down -v}. El usuario inicial lo crea \texttt{identidad} con las variables \texttt{ADMIN\_USUARIO} y \texttt{ADMIN\_CLAVE} del \texttt{.env}; ningún valor está en el repositorio.
+
+\subsection{Pruebas de extremo a extremo por el gateway}
+
+Se hicieron con \texttt{curl.exe} y PowerShell contra \path|http://localhost:8000|, en este orden, sobre un compose recién levantado con volúmenes nuevos.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Prueba de extremo a extremo (4 de diciembre de 2026)}
+\begin{tabularx}{\linewidth}{@{}p{3.4cm}Xp{3.7cm}@{}}
+\toprule
+\textbf{Situación} & \textbf{Resultado observado} & \textbf{Evidencia} \\
+\midrule
+Compose recién levantado & Contenedores \texttt{healthy}, \texttt{rabbitmq-init} con código 0. & \path|18-e2e-reinicio-limpio-del-compose.png|, \path|07-compose-java-saludable.png| \\
+Listar sin token & 401 con \texttt{application/problem+json} y el error \texttt{no-autenticado}. & \path|17-e2e-servicios-y-401-sin-token.png| \\
+Login del administrador & Responde un token de tipo \emph{Bearer} con vida de 900 segundos. & \path|19-e2e-login-por-el-gateway.png| \\
+Listar con token & Dos convocatorias, ambas en \texttt{borrador}, \texttt{total} 2. & \path|20-e2e-listar-y-publicar-con-token.png| \\
+Publicar la convocatoria 1 & Respuesta con la convocatoria en estado \texttt{publicada} y \texttt{evento: publicado}. & \path|20-e2e-listar-y-publicar-con-token.png| \\
+Consultar las notificaciones & Un aviso \texttt{ConvocatoriaPublicada} de la convocatoria 1, con \texttt{recibidoEn} en UTC. & \path|21-e2e-notificacion-recibida.png| \\
+\texttt{notificaciones} detenido & El gateway responde 503 con el error \texttt{servicio-no-disponible} y la cabecera \texttt{Retry-After: 1}. & \path|22-e2e-503-notificaciones-detenido.png| \\
+RabbitMQ detenido, publicar la convocatoria 2 & El gateway responde 503 con \texttt{servicio-no-disponible} y \texttt{Retry-After: 1}. Al volver a consultar, la convocatoria 2 sigue en \texttt{borrador}. & \path|23-e2e-503-rabbitmq-detenido-por-gateway.png| \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Pruebas de \texttt{convocatorias} y del evento}
+
+Estas pruebas se hicieron llamando a \texttt{convocatorias} por dentro de la red de Docker (con \texttt{wget} desde el contenedor del gateway), porque solo el gateway sale al equipo.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Pruebas del servicio \texttt{convocatorias}}
+\begin{tabularx}{\linewidth}{@{}p{3.4cm}Xp{3.7cm}@{}}
+\toprule
+\textbf{Situación} & \textbf{Resultado observado} & \textbf{Evidencia} \\
+\midrule
+Publicar con el broker disponible & Estado \texttt{publicada}; en el panel, la cola \texttt{notificaciones.convocatoria-publicada} recibe el mensaje. & \path|08-convocatorias-evento-en-cola.png| \\
+Publicar una convocatoria ya publicada & Código 409; no se emite otro evento. & \path|09-convocatorias-503-sin-cambio-de-estado.png| \\
+Publicar con RabbitMQ detenido & Código 503. Al volver a consultar, la convocatoria sigue en \texttt{borrador}: el estado no cambió. & \path|09-convocatorias-503-sin-cambio-de-estado.png| \\
+Pruebas unitarias & 7 pruebas pasan con \texttt{mvn test}: publicar, 409, 404, broker caído sin cambio de estado, límites de paginación y cuerpo del evento. & \path|10-convocatorias-pruebas.png| \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+En la captura del 503 el cliente \texttt{wget} muestra solo el código de estado; el tipo de error \texttt{broker-no-disponible} y que el estado no cambia lo comprueba la prueba unitaria correspondiente.
+
+\subsection{Pruebas de \texttt{notificaciones} y de la cola de fallidos}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Pruebas del servicio \texttt{notificaciones}}
+\begin{tabularx}{\linewidth}{@{}p{3.4cm}Xp{3.7cm}@{}}
+\toprule
+\textbf{Situación} & \textbf{Resultado observado} & \textbf{Evidencia} \\
+\midrule
+Evento válido & El consumidor lo guarda y lo confirma: la cola principal queda en 0 mensajes. & \path|12-notificaciones-cola-consumida.png| \\
+Consulta de la lista & \texttt{GET /api/v1/notificaciones} devuelve el aviso con \texttt{eventId}, \texttt{tipo}, \texttt{convocatoriaId}, \texttt{titulo} y \texttt{recibidoEn}. & \path|16-notificaciones-api-lista.png| \\
+Mensaje inválido (\texttt{esto no es json}) publicado a mano desde el panel & Los registros muestran tres intentos fallidos y el rechazo. & \path|13-notificaciones-mensaje-invalido-publicado.png|, \path|14-notificaciones-tres-intentos-en-logs.png| \\
+Después del rechazo & La cola \texttt{.dlq} tiene 1 mensaje y la principal 0. & \path|15-notificaciones-dlq-con-un-mensaje.png| \\
+Pruebas unitarias & 6 pruebas pasan: guardar y confirmar, ignorar un \texttt{eventId} repetido, rechazar sin reencolar tras tres intentos, cuerpo que no es JSON, orden y paginación. & \path|11-notificaciones-pruebas.png| \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Qué no se probó}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Tiempos de respuesta.} No se midió el percentil 95 de RNF-01 ni el plazo de 3 segundos de RNF-07. Se comprobó que el gateway responde 503 cuando el servicio no está, pero no cuánto tardó.
+  \item \textbf{Roles.} La prueba usó solo el usuario \texttt{ADMINISTRADOR}, que \texttt{identidad} crea al arrancar. No se probó el 403 con un rol sin permiso para publicar.
+  \item \textbf{Error \texttt{broker-no-disponible} a través del gateway.} Con RabbitMQ detenido, \texttt{convocatorias} responde 503 (en la llamada directa solo se vio el código; el tipo \texttt{broker-no-disponible} lo cubre la prueba unitaria), pero el gateway trata toda respuesta 5xx de un servicio como una falla y contesta con su propio error \texttt{servicio-no-disponible}, cuyo texto dice que \texttt{convocatorias} no responde. El usuario recibe un 503 y la convocatoria no cambia de estado, pero el tipo \texttt{broker-no-disponible} solo se ve llamando a \texttt{convocatorias} directamente. Además, esas respuestas 5xx cuentan para abrir el circuit breaker de \texttt{convocatorias}. No se modificó el gateway; queda como diferencia entre el contrato y lo observado.
+  \item \textbf{Un \texttt{eventId} repetido en el compose.} Esa situación está cubierta por una prueba unitaria; no se reprodujo publicando dos veces el mismo mensaje en el panel.
+  \item \textbf{Reinicio de \texttt{notificaciones}.} Sus avisos están en memoria y se pierden al reiniciar el servicio; no se midió ni se mitigó en esta entrega.
+  \item \textbf{Carga.} No se hizo la prueba de 50 sesiones concurrentes de RNF-01.
+\end{itemize}
