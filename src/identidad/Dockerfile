@@ -1,26 +1,21 @@
-# Etapa 1: instala las dependencias aparte, para que la imagen final
-# no lleve pip ni archivos de compilación.
-FROM python:3.12-slim AS build
-WORKDIR /build
-COPY requirements.txt .
-RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
-
-# Etapa 2: imagen final, solo con lo necesario para ejecutar.
-FROM python:3.12-slim
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PORT=8001
+# Etapa 1: compila con Maven y JDK 25.
+FROM maven:3-eclipse-temurin-25 AS build
 WORKDIR /app
-COPY --from=build /install /usr/local
-COPY app ./app
+COPY pom.xml .
+COPY src ./src
+RUN mvn -q -B package -DskipTests
 
-# Usuario sin privilegios. /claves es donde irán las claves del JWT
-# (volumen identidad-claves), así que debe poder escribir ahí.
-RUN useradd --create-home --uid 10001 ssdc \
-    && mkdir /claves && chown ssdc /claves
-USER ssdc
-
+# Etapa 2: solo el JRE, con un usuario sin privilegios.
+FROM eclipse-temurin:25-jre-alpine
+RUN addgroup -S app && adduser -S app -G app \
+    && mkdir /claves && chown app:app /claves
+WORKDIR /app
+COPY --from=build /app/target/app.jar app.jar
+ENV PORT=8001
+USER app
 EXPOSE 8001
-HEALTHCHECK --interval=10s --timeout=3s --retries=5 \
-  CMD python -c "import os, urllib.request; urllib.request.urlopen('http://localhost:' + os.environ['PORT'] + '/health')"
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]
+# /claves es el volumen identidad-claves: ahi se guardan las claves del JWT.
+VOLUME /claves
+HEALTHCHECK --interval=10s --timeout=3s --retries=5 --start-period=30s \
+  CMD wget -q -O /dev/null http://localhost:${PORT}/health || exit 1
+ENTRYPOINT ["java", "-jar", "app.jar"]
