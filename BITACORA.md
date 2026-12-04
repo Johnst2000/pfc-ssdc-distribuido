@@ -243,3 +243,25 @@ Registro de las sesiones de trabajo del equipo (fecha, integrantes presentes, de
 - El servicio no arranca si faltan sus variables de entorno, para no tener valores secretos por defecto.
 
 **Commits:** `34a5f04`, `aeb5432`, `a850995`.
+
+## 3 de diciembre de 2026 — Cambio a Java, plantilla de servicio y ADR-004
+
+**Registrado por:** Eduardo Reinoso Vélez
+**Presentes:** Eduardo Reinoso Vélez
+
+**Trabajo realizado**
+
+- Los servicios pasan a Java 25, Spring Boot 4.1.3, Maven y PostgreSQL 16, decisión que el equipo ya había acordado. Se comprueba en local que la imagen `eclipse-temurin:25-jre-alpine` trae `wget` (BusyBox) y no `curl`, que la dependencia de RabbitMQ para Spring Boot 4.1.3 se resuelve y que `jjwt` 0.11.5, el de CHRSweb, firma y verifica RS256 con Spring Boot 4.1.3 y Java 25.
+- Se agrega `src/plantilla-java/` (pom, Dockerfile en dos etapas, `GET /health` y README). Se probó con `docker build` y `docker run`: `/health` responde `{"servicio":"plantilla","estado":"ok"}`.
+- El contrato adopta el stack Java: healthcheck con `wget`, errores de validación 422 con `ProblemDetail` y una sección 11 con la convención de los servicios. El ADR-003 y su resumen en la sección 11 del informe se actualizan al mismo stack.
+- Las secciones 08 y 09 se reescriben con el gateway, siete servicios, RabbitMQ y cinco bases, y con el flujo de E2. El C4 nivel 2 suma `identidad` y su base, cambia las etiquetas a Java y agrega la consulta de `postulaciones` a `convocatorias`.
+- Se agrega `docs/adr/ADR-004.md` (resiliencia en el gateway y entrega de eventos) y su resumen en la sección 11. Al redactarlo se aclara en el contrato y en la sección 09 que los 3 s son el plazo total de la solicitud, con los reintentos incluidos, porque con 3 s por intento el 503 podía tardar unos 9 s y RNF-07 pide 3 s como máximo.
+- Se avisa al grupo del cambio a Java y de los archivos que deben leer.
+- Uso de IA: Claude (Sonnet 5.5) para contrastar compatibilidad de dependencias en Spring Boot 4.1.3 y apoyar en la maquetación LaTeX de las secciones 08, 09, 11 y los ADR-003 y ADR-004 sobre las decisiones ya definidas. Verificado mediante pruebas locales con Docker y compilación del informe.
+
+**Decisiones**
+
+- Se mantiene Spring Boot 4.1.3, la versión con la que se hicieron las comprobaciones de la plantilla. La 4.2.0 se publicó el 19 de noviembre.
+- Plazo de 3 s por solicitud en el gateway, con los reintentos de `GET` dentro del plazo (ADR-004).
+
+**Commits:** `f370959`, `07d25c9`, `054bbe5`, `2e82ba4`, `a254abf`, `6956b53`.
