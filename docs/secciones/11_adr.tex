@@ -19,3 +19,12 @@ Los registros completos están en \texttt{docs/adr/}, en Markdown. Cada uno tien
   \item[Razón] Solo HTTP está implementado y probado en el esqueleto, y cuando \texttt{notificaciones} cae, \texttt{convocatorias} informa \emph{pendiente}, lo que cubre RNF-07 solo en parte. Los consumidores de la cola todavía no existen.
   \item[Consecuencia] Un aviso pendiente no se reenvía mientras no exista la cola, y la llamada síncrona retiene al emisor hasta 2 segundos.
 \end{description}
+
+\subsection{ADR-003: descomposición en servicios y datos por servicio}
+
+\begin{description}[leftmargin=!,labelwidth=3.6cm,style=nextline]
+  \item[Opciones] Servicios Spring Boot cortados por capacidad de negocio con una base por servicio, o con una base compartida.
+  \item[Decisión] Ocho servicios contando el gateway, escritos en Java 25 con Spring Boot 4.1.3. Los que guardan datos tienen su propia base PostgreSQL. \texttt{identidad} es un servicio aparte y emite el JWT.
+  \item[Razón] Con \texttt{identidad} fuera del gateway, la clave privada del JWT no queda en el componente que ven los clientes (RNF-02). \texttt{auditoria} guarda en un solo lugar los cinco datos de RNF-04. Una base por servicio, con migraciones de Flyway y \texttt{ddl-auto=validate}, acota el cambio de esquema a una base (R4).
+  \item[Consecuencia] El diseño completo son 14 contenedores frente a 2 del monolito, cada servicio es una JVM propia (el consumo de memoria no se midió) y hacen falta pruebas de contrato contra \texttt{api/openapi.yaml}.
+\end{description}
