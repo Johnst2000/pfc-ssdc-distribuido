@@ -9,7 +9,7 @@ Actividad individual GA-TL-03. Como indicó el docente, cada integrante trabaja 
 
 Empecé el trabajo en un repositorio individual: https://github.com/aldhair00/GA-TL-03
 
-Ahí están los commits del 3 de diciembre de 2026: la base del contrato (información del API, servidor, esquema Bearer JWT y formato de error), los esquemas de datos y el README inicial. Desde el 4 de diciembre el trabajo continúa en esta carpeta.
+Ahí están los commits del 3 de diciembre de 2026: la base del contrato (información del API, servidor, esquema Bearer JWT y formato de error), los esquemas de datos y el README inicial. Desde el 4 de diciembre el trabajo continúa en esta carpeta: los endpoints, la validación, la colección de Postman y el informe.
 
 ## Contexto
 
@@ -61,7 +61,20 @@ docs/humberto-herrera/
 
 - [x] Información del API, servidor, esquema Bearer JWT y formato de error
 - [x] Esquemas de datos
-- [ ] Endpoints
-- [ ] Validación en Swagger Editor
-- [ ] Colección de Postman
-- [ ] Informe en LaTeX
+- [x] Endpoints
+- [x] Validación en Swagger Editor
+- [x] Colección de Postman
+- [x] Informe en LaTeX
+
+## Compilación del informe
+
+- Compilador: `pdflatex` (TeX Live o MiKTeX). El informe no usa bibliografía, así que no hace falta `biber`.
+- Paquetes: `inputenc`, `fontenc`, `babel` (español), `geometry`, `lmodern`, `microtype`, `array`, `booktabs`, `tabularx` y `hyperref`.
+- Desde `docs/humberto-herrera/`:
+
+```sh
+pdflatex -interaction=nonstopmode -halt-on-error ga-tl-03-herrera.tex
+pdflatex -interaction=nonstopmode -halt-on-error ga-tl-03-herrera.tex
+```
+
+La segunda pasada actualiza las referencias internas. El resultado es `ga-tl-03-herrera.pdf`, de 2 páginas.
