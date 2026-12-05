@@ -1,0 +1,94 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2cm]{geometry}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+
+\urlstyle{tt}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\emergencystretch=3em
+\titleformat{\section}{\normalsize\bfseries}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\cod}[1]{\texttt{#1}}
+\newcommand{\ruta}[1]{\path{#1}}
+\newcommand{\ghc}[1]{\href{https://github.com/Johnst2000/pfc-ssdc-distribuido/commit/#1}{\texttt{#1}}}
+
+\begin{document}
+
+\begin{center}
+{\large\textbf{GA-TL-03: contrato OpenAPI del servicio de postulaciones del SSDC}}\\[3pt]
+John Jairo Silva Triviño \,·\, equipo CHRS \,·\, GitHub: Johnst2000\\[2pt]
+{\small Aplicaciones Distribuidas (ISR-701) \,·\, Séptimo nivel, paralelo A \,·\, SPA 2026--2027 \,·\, 4 de diciembre de 2026}
+\end{center}
+
+\section{Alcance}
+Describí el servicio \cod{postulaciones}, que es el que atiende el proceso central del SSDC: recibir la hoja de vida y seguir el estado de la postulación. El contrato (OpenAPI 3.0.3) está en \ruta{api/openapi.yaml} y define cinco operaciones bajo \ruta{/api/v1/postulaciones}, las mismas rutas que el equipo fijó en \ruta{docs/contrato-integracion.md}. Lo validé en Swagger Editor sin errores (captura con fecha y hora en \ruta{capturas/}). La colección de Postman, con su entorno (\cod{baseUrl} y \cod{token}), tiene las mismas cinco operaciones. El servicio todavía no está implementado, es trabajo de E3; por eso el contrato se probó contra el editor y Postman, no contra un servicio en ejecución.
+
+\section{Decisiones de diseño}
+\textbf{Recursos.} \cod{postulaciones} va en plural y es el único recurso. \cod{estado} e \cod{historial} cuelgan de una postulación porque no existen sin ella. Cambiar el estado es \texttt{PUT /postulaciones/\{id\}/estado}: reemplaza un solo valor y repetir la misma solicitud no cambia el resultado. Con esto evité una ruta con verbo como \cod{/aprobar}. No usé \texttt{PATCH} sobre la postulación completa porque aceptaría tocar otros campos y lo único que debe cambiar después del envío es el estado. El \cod{id} de la postulación es un entero; el del postulante es el \cod{sub} del token (un UUID), porque ese usuario vive en \cod{identidad}.
+
+\textbf{Códigos de estado.} Usé 201 al crear, con el encabezado \cod{Location}; 400 cuando la solicitud no se puede ni leer, y 422 cuando se lee pero no cumple las reglas (correo mal escrito, \cod{size} mayor que 50). Esa separación es la misma que ya aplica el servicio \cod{convocatorias} de E2, que responde 422 con el tipo \cod{/errores/validacion}. Además: 401 sin token o con token vencido, 403 si el rol no puede usar la ruta o la postulación es de otra persona, 404 si la postulación o la convocatoria no existe, 409 por postulación duplicada o por saltarse un estado, 429 por límite de solicitudes, 500 por falla inesperada y 503 cuando el servicio o RabbitMQ no responden, con \cod{Retry-After}.
+
+\textbf{Formato de errores.} Todas las rutas usan el esquema \cod{Problema} (RFC 9457, \path{application/problem+json}) con \cod{type}, \cod{title}, \cod{status}, \cod{detail} e \cod{instance}. El 422 le suma la lista \cod{errores} con \cod{campo} y \cod{motivo}. El \cod{type} es una ruta fija, como \ruta{/errores/transicion-invalida}, para que el cliente decida por ella y no por el texto. El único tipo que no estaba en el catálogo del equipo es \ruta{/errores/solicitud-malformada}, que uso en el 400 y que habrá que añadir.
+
+\textbf{Paginación y fechas.} Los listados usan \cod{page} (desde 1) y \cod{size} (10 por defecto, máximo 50) y devuelven \cod{items}, \cod{page}, \cod{size} y \cod{total}, igual que \cod{convocatorias}. Las fechas son ISO 8601 en UTC.
+
+\section{Endpoint y requisito funcional}
+{\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.4cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{6.8cm}@{}}
+\toprule
+\textbf{Endpoint} & \textbf{RF} & \textbf{Qué cubre} \\
+\midrule
+\texttt{POST} \path{/api/v1/postulaciones} & RF-01, RF-02 & El postulante envía su hoja de vida en PDF y queda guardada. \\
+\texttt{GET} \path{/api/v1/postulaciones} & RF-02, RF-11 & Lista por convocatoria o estado; el postulante solo ve las suyas. \\
+\texttt{GET} \path{/api/v1/postulaciones/{id}} & RF-03, RF-11 & Estado actual y enlace temporal a la hoja de vida. \\
+\texttt{PUT} \path{/api/v1/postulaciones/{id}/estado} & RF-03, RF-11 & El evaluador pasa la postulación a la siguiente etapa. \\
+\texttt{GET} \path{/api/v1/postulaciones/{id}/historial} & RF-03 & Cada cambio de estado con fecha y responsable. \\
+\bottomrule
+\end{tabular}
+}
+
+RF-04 (marcar si cumple los requisitos mínimos) no tiene operación propia en este contrato.
+
+\section{Aportes}
+Actividad individual: yo definí el contrato, la colección con su entorno, la validación y este documento.
+
+{\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{9.0cm}>{\raggedright\arraybackslash}p{6.0cm}@{}}
+\toprule
+\textbf{Entregable} & \textbf{Commit} \\
+\midrule
+Contrato \ruta{api/openapi.yaml} & \ghc{ffc661d} \\
+Colección y entorno de Postman, con el script que los genera & \ghc{39f046b} \\
+Capturas de Swagger Editor y de Postman & \ghc{dcc4b63} \\
+Este documento, su PDF y el README de la carpeta & el commit que sube este PDF \\
+\bottomrule
+\end{tabular}
+}
+
+\section{Declaración de uso de inteligencia artificial}
+
+Utilicé Claude (Anthropic, modelo Sonnet 5.5) como herramienta 
+de apoyo para resolver dudas sobre la estructura y sintaxis 
+de OpenAPI, consultar aspectos relacionados con la generación 
+de la colección de Postman mediante Python y mejorar la 
+redacción de algunas partes del documento.
+
+Ralicé el contrato y lo validé en Swagger Editor sin errores, 
+tomé las capturas correspondientes, importé la colección 
+en Postman y comprobé que los ejemplos coincidieran con los 
+del contrato. También realicé las correcciones necesarias 
+y registré los cambios mediante commits en GitHub.
+
+El contrato no se probó contra un servicio real porque 
+\cod{postulaciones} aún no se encuentra implementado.
