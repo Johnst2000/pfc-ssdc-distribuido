@@ -1,0 +1,78 @@
+\section{Descomposición en servicios y bases de datos}
+\label{sec:descomposicion}
+
+Esta sección explica por qué el SSDC se corta en estos ocho servicios, qué datos guarda cada uno y cómo se consulta lo que pertenece a otro servicio sin tocar su base. La decisión completa y sus costos están en el ADR-003 (sección de ADR de la segunda entrega).
+
+\subsection{Criterio de corte}
+
+Cada servicio responde a una capacidad de negocio. Dos requisitos de la sección de requisitos no funcionales fijaron cortes concretos, y las metas que citan son propuestas del equipo que no se han medido:
+
+\begin{itemize}
+  \item \textbf{RNF-02.} Las rutas que entregan hojas de vida, puntajes o estados exigen identidad y rol. Por eso \texttt{identidad} es un servicio aparte: solo ahí vive la clave privada del JWT. El gateway verifica con la clave pública y no puede firmar tokens.
+  \item \textbf{RNF-04.} Cada cambio de puntaje o estado debe dejar responsable, fecha y hora, valor anterior, valor nuevo y motivo. Por eso \texttt{auditoria} es un servicio que recibe los cambios por evento y los guarda en un solo lugar.
+\end{itemize}
+
+La otra pauta es que cada dependencia externa queda detrás de un único servicio: los proveedores de IA detrás de \texttt{ia} y el correo detrás de \texttt{notificaciones}.
+
+\subsection{Servicios y datos propios}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Servicios, capacidad y datos que guarda cada uno}
+\begin{tabularx}{\linewidth}{@{}p{3.1cm}p{3.3cm}p{3.9cm}X@{}}
+\toprule
+\textbf{Servicio} & \textbf{Capacidad} & \textbf{Datos propios} & \textbf{Estado en E2} \\
+\midrule
+\texttt{gateway} (8000) & Verifica el JWT y enruta & Ninguno & Implementado \\
+\texttt{identidad} (8001) & Emite y renueva el JWT & Usuarios y refresh tokens (\texttt{db-identidad}) & Implementado \\
+\texttt{convocatorias} (8002) & Crea y publica convocatorias & Convocatorias (\texttt{db-convocatorias}) & Implementado \\
+\texttt{notificaciones} (8003) & Recibe avisos por evento & En memoria & Implementado \\
+\texttt{postulaciones} (8004) & Recibe hojas de vida y lleva el historial de estados & Postulaciones e historial (\texttt{db-postulaciones}); el PDF va a Supabase Storage & Planeado \\
+\texttt{evaluacion} (8005) & Puntajes, ranking e informe & Evaluaciones (\texttt{db-evaluacion}) & Planeado \\
+\texttt{auditoria} (8006) & Registro de cambios con hash & Eventos auditados (\texttt{db-auditoria}) & Planeado \\
+\texttt{ia} (8007) & Borrador de la descripción de una convocatoria & Ninguno & Planeado \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Son cinco bases PostgreSQL 16, una por cada servicio que guarda datos. \texttt{notificaciones} los guarda en memoria, por lo que sus avisos se pierden al reiniciarlo. Se acepta porque el aviso es informativo y la convocatoria ya quedó publicada en \texttt{db-convocatorias}. \texttt{ia} y el gateway no tienen base. Cada servicio recibe solo las variables de su propia base, así que reiniciar uno no toca los datos de otro y un cambio de esquema afecta a una sola base.
+
+\subsection{Cómo se consulta lo que pertenece a otro servicio}
+
+Ningún servicio lee la base de otro. Los datos ajenos se obtienen de dos maneras:
+
+\begin{itemize}
+  \item \textbf{Por la API del servicio dueño}, con una llamada HTTP directa dentro de la red interna, sin pasar por el gateway. \texttt{postulaciones} comprueba la convocatoria con \path|GET /api/v1/convocatorias/{id}| y \texttt{evaluacion} consulta la postulación a \texttt{postulaciones}. El gateway también pide la clave pública a \texttt{identidad} al arrancar.
+  \item \textbf{Por evento}, a través de RabbitMQ y el exchange \path|ssdc.eventos|. \texttt{convocatorias} publica \path|convocatoria.publicada| y \texttt{notificaciones} lo consume. \texttt{auditoria} recibirá los cinco eventos del contrato de integración.
+\end{itemize}
+
+Lo que viaja por evento llega con retraso y no hay consultas entre tablas de servicios distintos. Ese costo se analiza en la sección de CAP y PACELC.
+
+\subsection{Evolución del bosquejo al C4 nivel 3}
+
+El 4 de diciembre de 2026 Eduardo dibujó a mano el bosquejo de la figura \ref{fig:bosquejo}, con los nombres del equipo, antes de pasar el diseño a draw.io. La descripción de cada servicio y el C4 nivel 3 de la sección de arquitectura se propusieron con ayuda de IA y Eduardo los contrastó con el bosquejo y con el código. El C4 conserva el corte del bosquejo y cambia estos puntos:
+
+\begin{itemize}
+  \item El bosquejo dibuja las flechas de eventos de \texttt{postulaciones} y \texttt{evaluacion} sin el nombre \path|postulacion.estado-cambiado|, y escribe \path|evaluacion.terminado|. El C4 usa los nombres exactos de la sección 7 del contrato: \path|postulacion.estado-cambiado| y \path|evaluacion.terminada|.
+  \item El bosquejo dibuja \texttt{Correo} como una caja pequeña bajo \texttt{notificaciones}, marcada como planeada, y \texttt{Archivos (PDF)} bajo \texttt{postulaciones}. En el C4 el correo es un componente planeado de \texttt{notificaciones} y el PDF de la hoja de vida va a Supabase Storage.
+  \item El bosquejo no dice que \texttt{notificaciones} guarda en memoria. El C4 lo indica en el componente que lista los avisos.
+  \item El C4 abre cada servicio en componentes: en los cuatro de E2 son las clases del código, y en los otros cuatro son diseño derivado de los endpoints y eventos del contrato.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{../evidencias/bosquejo-descomposicion-2026-12-04.jpg}
+  \caption{Bosquejo a mano de la descomposición, del 4 de diciembre de 2026.}
+  \label{fig:bosquejo}
+\end{figure}
+
+\subsection{Ideas descartadas}
+
+El bosquejo anota tres ideas descartadas, que el ADR-003 recoge:
+
+\begin{itemize}
+  \item \textbf{Identidad dentro del gateway.} La clave privada del JWT quedaría en el componente que ven los clientes.
+  \item \textbf{Auditoría como librería.} Cada servicio guardaría su propio registro y no habría un solo lugar donde comprobar los cinco datos de RNF-04.
+  \item \textbf{Una base compartida.} Hay menos contenedores y se consultan las tablas sin salir por la red, pero un cambio de esquema vuelve a afectar a todos los servicios, que es el riesgo R4.
+\end{itemize}
