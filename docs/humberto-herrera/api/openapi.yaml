@@ -17,7 +17,344 @@ servers:
 tags:
   - name: Postulaciones
     description: Envío, consulta y seguimiento de postulaciones docentes.
-paths: {}
+paths:
+  /api/v1/postulaciones:
+    post:
+      tags: [Postulaciones]
+      operationId: enviarPostulacion
+      summary: Enviar una postulación
+      description: >
+        El postulante adjunta su hoja de vida en PDF a una convocatoria (RF-01).
+        Antes de guardar, Postulaciones pregunta a Convocatorias si la
+        convocatoria existe y está publicada. Si falta el título de cuarto nivel
+        o la experiencia es 0, la postulación se guarda igual pero con
+        cumpleRequisitos en falso, para que la Coordinadora la revise (RF-04).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NuevaPostulacion'
+            encoding:
+              hojaVida:
+                contentType: application/pdf
+      responses:
+        '201':
+          description: Postulación registrada en estado recibida.
+          headers:
+            Location:
+              description: Ruta de la postulación creada.
+              schema:
+                type: string
+                example: /api/v1/postulaciones/57
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Postulacion'
+              example:
+                id: 57
+                convocatoriaId: 2
+                postulanteId: 8d2f6c1e-4b7a-4f3e-9a51-0c6e2b9d7f40
+                nombreCompleto: María Fernanda Zambrano Vera
+                correoContacto: mfzambrano@gmail.com
+                tituloCuartoNivel: Magíster en Ingeniería de Software
+                aniosExperienciaDocente: 4
+                cumpleRequisitos: true
+                estado: recibida
+                fechaEnvio: '2026-12-04T14:32:10Z'
+                hojaVida:
+                  nombreArchivo: hv-zambrano-vera.pdf
+                  tamanoBytes: 482113
+                  subidaEn: '2026-12-04T14:32:10Z'
+        '400':
+          $ref: '#/components/responses/SolicitudMalFormada'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          description: La convocatoria no existe o todavía no está publicada.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/no-encontrado
+                title: Recurso no encontrado
+                status: 404
+                detail: La convocatoria 9 no existe o no está publicada.
+                instance: /api/v1/postulaciones
+        '409':
+          description: El usuario ya tiene una postulación en esa convocatoria.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/postulacion-duplicada
+                title: Postulación duplicada
+                status: 409
+                detail: Ya existe la postulación 57 para la convocatoria 2.
+                instance: /api/v1/postulaciones
+        '422':
+          $ref: '#/components/responses/DatosNoValidos'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+    get:
+      tags: [Postulaciones]
+      operationId: listarPostulaciones
+      summary: Listar postulaciones
+      description: >
+        Devuelve una página de postulaciones ordenadas por fecha de envío, de la
+        más reciente a la más antigua (RF-02). Con rol POSTULANTE el servicio
+        filtra por X-Usuario-Id y solo aparecen las del propio usuario (RF-11).
+        Una página sin resultados devuelve items vacío, no 404.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: convocatoriaId
+          in: query
+          description: Solo las postulaciones de esa convocatoria.
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+          example: 2
+        - name: estado
+          in: query
+          description: Solo las postulaciones en esa etapa.
+          schema:
+            $ref: '#/components/schemas/EstadoPostulacion'
+      responses:
+        '200':
+          description: Página de postulaciones.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaPostulaciones'
+              example:
+                items:
+                  - id: 57
+                    convocatoriaId: 2
+                    postulanteId: 8d2f6c1e-4b7a-4f3e-9a51-0c6e2b9d7f40
+                    nombreCompleto: María Fernanda Zambrano Vera
+                    correoContacto: mfzambrano@gmail.com
+                    tituloCuartoNivel: Magíster en Ingeniería de Software
+                    aniosExperienciaDocente: 4
+                    cumpleRequisitos: true
+                    estado: en_revision
+                    fechaEnvio: '2026-12-04T14:32:10Z'
+                    hojaVida:
+                      nombreArchivo: hv-zambrano-vera.pdf
+                      tamanoBytes: 482113
+                      subidaEn: '2026-12-04T14:32:10Z'
+                  - id: 52
+                    convocatoriaId: 2
+                    postulanteId: c41a7e02-6d95-4b1f-8e3a-97f0d25b6c18
+                    nombreCompleto: Luis Alberto Cedeño Mora
+                    correoContacto: lcedeno.mora@outlook.com
+                    tituloCuartoNivel: null
+                    aniosExperienciaDocente: 6
+                    cumpleRequisitos: false
+                    estado: recibida
+                    fechaEnvio: '2026-12-03T21:08:47Z'
+                    hojaVida:
+                      nombreArchivo: cv-luis-cedeno.pdf
+                      tamanoBytes: 315904
+                      subidaEn: '2026-12-03T21:08:47Z'
+                page: 1
+                size: 10
+                total: 14
+        '400':
+          $ref: '#/components/responses/SolicitudMalFormada'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          description: Se filtró por una convocatoria que no existe.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/no-encontrado
+                title: Recurso no encontrado
+                status: 404
+                detail: La convocatoria 9 no existe.
+                instance: /api/v1/postulaciones?convocatoriaId=9
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /api/v1/postulaciones/{id}:
+    get:
+      tags: [Postulaciones]
+      operationId: consultarPostulacion
+      summary: Consultar una postulación
+      description: >
+        Devuelve una postulación con su estado actual (RF-03). Si el usuario es
+        POSTULANTE y la postulación es de otra persona, responde 404 y no 403,
+        para no revelar que ese id existe.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPostulacion'
+      responses:
+        '200':
+          description: Postulación encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Postulacion'
+              example:
+                id: 57
+                convocatoriaId: 2
+                postulanteId: 8d2f6c1e-4b7a-4f3e-9a51-0c6e2b9d7f40
+                nombreCompleto: María Fernanda Zambrano Vera
+                correoContacto: mfzambrano@gmail.com
+                tituloCuartoNivel: Magíster en Ingeniería de Software
+                aniosExperienciaDocente: 4
+                cumpleRequisitos: true
+                estado: llamada_a_entrevista
+                fechaEnvio: '2026-12-04T14:32:10Z'
+                hojaVida:
+                  nombreArchivo: hv-zambrano-vera.pdf
+                  tamanoBytes: 482113
+                  subidaEn: '2026-12-04T14:32:10Z'
+        '400':
+          $ref: '#/components/responses/SolicitudMalFormada'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/PostulacionNoEncontrada'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /api/v1/postulaciones/{id}/estado:
+    put:
+      tags: [Postulaciones]
+      operationId: cambiarEstadoPostulacion
+      summary: Cambiar la etapa de una postulación
+      description: >
+        Solo el rol EVALUADOR. Las etapas avanzan en el orden de RF-03 y no se
+        puede saltar ni retroceder. Cada cambio queda en el historial con la
+        fecha y el usuario que lo hizo. Se usa PUT porque el cliente envía el
+        estado completo que debe quedar, no una diferencia.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPostulacion'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambioEstado'
+            example:
+              estado: llamada_a_entrevista
+              observacion: Primer lugar en la matriz; entrevista el 10 de diciembre a las 09:00.
+      responses:
+        '200':
+          description: Estado actualizado; devuelve la postulación completa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Postulacion'
+              example:
+                id: 57
+                convocatoriaId: 2
+                postulanteId: 8d2f6c1e-4b7a-4f3e-9a51-0c6e2b9d7f40
+                nombreCompleto: María Fernanda Zambrano Vera
+                correoContacto: mfzambrano@gmail.com
+                tituloCuartoNivel: Magíster en Ingeniería de Software
+                aniosExperienciaDocente: 4
+                cumpleRequisitos: true
+                estado: llamada_a_entrevista
+                fechaEnvio: '2026-12-04T14:32:10Z'
+                hojaVida:
+                  nombreArchivo: hv-zambrano-vera.pdf
+                  tamanoBytes: 482113
+                  subidaEn: '2026-12-04T14:32:10Z'
+        '400':
+          $ref: '#/components/responses/SolicitudMalFormada'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/PostulacionNoEncontrada'
+        '409':
+          description: El cambio no respeta el orden de las etapas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/transicion-invalida
+                title: Transición de estado inválida
+                status: 409
+                detail: La postulación 57 está en recibida y no puede pasar a evaluada.
+                instance: /api/v1/postulaciones/57/estado
+        '422':
+          $ref: '#/components/responses/DatosNoValidos'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /api/v1/postulaciones/{id}/historial:
+    get:
+      tags: [Postulaciones]
+      operationId: consultarHistorial
+      summary: Ver el historial de estados
+      description: >
+        Lista los cambios de etapa de una postulación, del más antiguo al más
+        reciente (RF-03). No se pagina: una postulación pasa como máximo por
+        cinco etapas, así que la lista nunca crece.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPostulacion'
+      responses:
+        '200':
+          description: Historial de la postulación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Historial'
+              example:
+                postulacionId: 57
+                eventos:
+                  - estadoAnterior: null
+                    estadoNuevo: recibida
+                    cambiadoPor: 8d2f6c1e-4b7a-4f3e-9a51-0c6e2b9d7f40
+                    fecha: '2026-12-04T14:32:10Z'
+                    observacion: null
+                  - estadoAnterior: recibida
+                    estadoNuevo: en_revision
+                    cambiadoPor: 1b9e4d7a-0c3f-4e28-8f6d-5a2c7e91b034
+                    fecha: '2026-12-07T10:05:44Z'
+                    observacion: Cumple cuarto nivel y experiencia; pasa a revisión de la matriz.
+                  - estadoAnterior: en_revision
+                    estadoNuevo: llamada_a_entrevista
+                    cambiadoPor: 1b9e4d7a-0c3f-4e28-8f6d-5a2c7e91b034
+                    fecha: '2026-12-08T16:20:03Z'
+                    observacion: Primer lugar en la matriz; entrevista el 10 de diciembre a las 09:00.
+        '400':
+          $ref: '#/components/responses/SolicitudMalFormada'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/PostulacionNoEncontrada'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
 components:
   securitySchemes:
     bearerAuth:
@@ -27,6 +364,138 @@ components:
       description: >
         Token de acceso RS256 emitido por Identidad en POST /api/v1/auth/login.
         Dura 15 minutos y lleva los claims sub (id del usuario) y rol.
+  parameters:
+    IdPostulacion:
+      name: id
+      in: path
+      required: true
+      description: Identificador de la postulación.
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+      example: 57
+    Page:
+      name: page
+      in: query
+      description: Número de página, desde 1.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        default: 1
+      example: 1
+    Size:
+      name: size
+      in: query
+      description: Postulaciones por página.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 50
+        default: 10
+      example: 10
+  responses:
+    SolicitudMalFormada:
+      description: >
+        La solicitud no se puede leer: JSON roto, parámetro con tipo incorrecto
+        o multipart sin el archivo.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: /errores/solicitud-mal-formada
+            title: Solicitud mal formada
+            status: 400
+            detail: El parámetro id debe ser un número entero.
+            instance: /api/v1/postulaciones/abc
+    NoAutenticado:
+      description: Falta el token o está vencido, mal firmado o malformado.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: /errores/token-invalido
+            title: Token inválido
+            status: 401
+            detail: El token venció. Inicie sesión de nuevo.
+            instance: /api/v1/postulaciones
+    Prohibido:
+      description: El rol del usuario no puede usar esta operación.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: /errores/prohibido
+            title: Acceso prohibido
+            status: 403
+            detail: Solo un EVALUADOR puede cambiar el estado de una postulación.
+            instance: /api/v1/postulaciones/57/estado
+    PostulacionNoEncontrada:
+      description: No existe una postulación con ese id, o no es del usuario.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: /errores/no-encontrado
+            title: Recurso no encontrado
+            status: 404
+            detail: No existe la postulación 57.
+            instance: /api/v1/postulaciones/57
+    DatosNoValidos:
+      description: La solicitud se leyó, pero algún campo no cumple las reglas.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: /errores/validacion
+            title: Datos inválidos
+            status: 422
+            detail: Hay 2 campos con errores.
+            instance: /api/v1/postulaciones
+            errores:
+              - campo: correoContacto
+                motivo: No tiene formato de correo.
+              - campo: hojaVida
+                motivo: El archivo debe ser PDF de máximo 5 MB.
+    ErrorInterno:
+      description: Fallo inesperado del servicio; no se exponen trazas.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: /errores/interno
+            title: Error interno
+            status: 500
+            detail: No se pudo completar la operación. Intente de nuevo.
+            instance: /api/v1/postulaciones
+    ServicioNoDisponible:
+      description: >
+        Postulaciones o una dependencia (Convocatorias, RabbitMQ) no responde,
+        o el circuito del gateway está abierto.
+      headers:
+        Retry-After:
+          description: Segundos que conviene esperar antes de reintentar.
+          schema:
+            type: integer
+            example: 15
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: /errores/servicio-no-disponible
+            title: Servicio no disponible
+            status: 503
+            detail: El servicio postulaciones no responde. Intente de nuevo en unos segundos.
+            instance: /api/v1/postulaciones
   schemas:
     EstadoPostulacion:
       type: string
@@ -194,6 +663,19 @@ components:
           type: string
           nullable: true
           example: Cumple cuarto nivel y experiencia; pasa a revisión de la matriz.
+    Historial:
+      type: object
+      required: [postulacionId, eventos]
+      properties:
+        postulacionId:
+          type: integer
+          format: int64
+          example: 57
+        eventos:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/EventoHistorial'
     Problema:
       type: object
       description: Formato único de error de toda la API (RFC 9457).
