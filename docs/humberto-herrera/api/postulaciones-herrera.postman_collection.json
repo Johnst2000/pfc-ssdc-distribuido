@@ -1,0 +1,820 @@
+{
+  "info": {
+    "_postman_id": "0f7f8c3d-c800-4ec3-999e-0251670359f2",
+    "name": "SSDC - Postulaciones (Herrera)",
+    "description": "Las cinco operaciones del contrato docs/humberto-herrera/api/openapi.yaml. Cada solicitud guarda como ejemplos las respuestas definidas en el contrato. Seleccione el entorno 'SSDC local - Herrera'.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Enviar postulación",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/postulaciones",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "postulaciones"
+          ]
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "convocatoriaId",
+              "value": "2",
+              "type": "text"
+            },
+            {
+              "key": "nombreCompleto",
+              "value": "María Fernanda Zambrano Vera",
+              "type": "text"
+            },
+            {
+              "key": "correoContacto",
+              "value": "mfzambrano@gmail.com",
+              "type": "text"
+            },
+            {
+              "key": "tituloCuartoNivel",
+              "value": "Magíster en Ingeniería de Software",
+              "type": "text"
+            },
+            {
+              "key": "aniosExperienciaDocente",
+              "value": "4",
+              "type": "text"
+            },
+            {
+              "key": "hojaVida",
+              "type": "file",
+              "src": "hv-zambrano-vera.pdf",
+              "description": "Seleccione un PDF de máximo 5 MB"
+            }
+          ]
+        },
+        "description": "Enviar una postulación"
+      },
+      "response": [
+        {
+          "name": "201 Created",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "2",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "María Fernanda Zambrano Vera",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "mfzambrano@gmail.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Ingeniería de Software",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "4",
+                  "type": "text"
+                },
+                {
+                  "key": "hojaVida",
+                  "type": "file",
+                  "src": "hv-zambrano-vera.pdf",
+                  "description": "Seleccione un PDF de máximo 5 MB"
+                }
+              ]
+            },
+            "description": "Enviar una postulación"
+          },
+          "status": "Created",
+          "code": 201,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": 57,\n  \"convocatoriaId\": 2,\n  \"postulanteId\": \"8d2f6c1e-4b7a-4f3e-9a51-0c6e2b9d7f40\",\n  \"nombreCompleto\": \"María Fernanda Zambrano Vera\",\n  \"correoContacto\": \"mfzambrano@gmail.com\",\n  \"tituloCuartoNivel\": \"Magíster en Ingeniería de Software\",\n  \"aniosExperienciaDocente\": 4,\n  \"cumpleRequisitos\": true,\n  \"estado\": \"recibida\",\n  \"fechaEnvio\": \"2026-12-04T14:32:10Z\",\n  \"hojaVida\": {\n    \"nombreArchivo\": \"hv-zambrano-vera.pdf\",\n    \"tamanoBytes\": 482113,\n    \"subidaEn\": \"2026-12-04T14:32:10Z\"\n  }\n}"
+        },
+        {
+          "name": "409 Conflict",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "2",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "María Fernanda Zambrano Vera",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "mfzambrano@gmail.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Ingeniería de Software",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "4",
+                  "type": "text"
+                },
+                {
+                  "key": "hojaVida",
+                  "type": "file",
+                  "src": "hv-zambrano-vera.pdf",
+                  "description": "Seleccione un PDF de máximo 5 MB"
+                }
+              ]
+            },
+            "description": "Enviar una postulación"
+          },
+          "status": "Conflict",
+          "code": 409,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"/errores/postulacion-duplicada\",\n  \"title\": \"Postulación duplicada\",\n  \"status\": 409,\n  \"detail\": \"Ya existe la postulación 57 para la convocatoria 2.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        },
+        {
+          "name": "422 Unprocessable Entity",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "convocatoriaId",
+                  "value": "2",
+                  "type": "text"
+                },
+                {
+                  "key": "nombreCompleto",
+                  "value": "María Fernanda Zambrano Vera",
+                  "type": "text"
+                },
+                {
+                  "key": "correoContacto",
+                  "value": "mfzambrano@gmail.com",
+                  "type": "text"
+                },
+                {
+                  "key": "tituloCuartoNivel",
+                  "value": "Magíster en Ingeniería de Software",
+                  "type": "text"
+                },
+                {
+                  "key": "aniosExperienciaDocente",
+                  "value": "4",
+                  "type": "text"
+                },
+                {
+                  "key": "hojaVida",
+                  "type": "file",
+                  "src": "hv-zambrano-vera.pdf",
+                  "description": "Seleccione un PDF de máximo 5 MB"
+                }
+              ]
+            },
+            "description": "Enviar una postulación"
+          },
+          "status": "Unprocessable Entity",
+          "code": 422,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"/errores/validacion\",\n  \"title\": \"Datos inválidos\",\n  \"status\": 422,\n  \"detail\": \"Hay 2 campos con errores.\",\n  \"instance\": \"/api/v1/postulaciones\",\n  \"errores\": [\n    {\n      \"campo\": \"correoContacto\",\n      \"motivo\": \"No tiene formato de correo.\"\n    },\n    {\n      \"campo\": \"hojaVida\",\n      \"motivo\": \"El archivo debe ser PDF de máximo 5 MB.\"\n    }\n  ]\n}"
+        }
+      ]
+    },
+    {
+      "name": "Listar postulaciones",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/postulaciones?page=1&size=10&convocatoriaId=2",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "postulaciones"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "size",
+              "value": "10"
+            },
+            {
+              "key": "convocatoriaId",
+              "value": "2"
+            }
+          ]
+        },
+        "description": "Listar postulaciones"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones?page=1&size=10&convocatoriaId=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "convocatoriaId",
+                  "value": "2"
+                }
+              ]
+            },
+            "description": "Listar postulaciones"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"items\": [\n    {\n      \"id\": 57,\n      \"convocatoriaId\": 2,\n      \"postulanteId\": \"8d2f6c1e-4b7a-4f3e-9a51-0c6e2b9d7f40\",\n      \"nombreCompleto\": \"María Fernanda Zambrano Vera\",\n      \"correoContacto\": \"mfzambrano@gmail.com\",\n      \"tituloCuartoNivel\": \"Magíster en Ingeniería de Software\",\n      \"aniosExperienciaDocente\": 4,\n      \"cumpleRequisitos\": true,\n      \"estado\": \"en_revision\",\n      \"fechaEnvio\": \"2026-12-04T14:32:10Z\",\n      \"hojaVida\": {\n        \"nombreArchivo\": \"hv-zambrano-vera.pdf\",\n        \"tamanoBytes\": 482113,\n        \"subidaEn\": \"2026-12-04T14:32:10Z\"\n      }\n    },\n    {\n      \"id\": 52,\n      \"convocatoriaId\": 2,\n      \"postulanteId\": \"c41a7e02-6d95-4b1f-8e3a-97f0d25b6c18\",\n      \"nombreCompleto\": \"Luis Alberto Cedeño Mora\",\n      \"correoContacto\": \"lcedeno.mora@outlook.com\",\n      \"tituloCuartoNivel\": null,\n      \"aniosExperienciaDocente\": 6,\n      \"cumpleRequisitos\": false,\n      \"estado\": \"recibida\",\n      \"fechaEnvio\": \"2026-12-03T21:08:47Z\",\n      \"hojaVida\": {\n        \"nombreArchivo\": \"cv-luis-cedeno.pdf\",\n        \"tamanoBytes\": 315904,\n        \"subidaEn\": \"2026-12-03T21:08:47Z\"\n      }\n    }\n  ],\n  \"page\": 1,\n  \"size\": 10,\n  \"total\": 14\n}"
+        },
+        {
+          "name": "401 Unauthorized",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones?page=1&size=10&convocatoriaId=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "convocatoriaId",
+                  "value": "2"
+                }
+              ]
+            },
+            "description": "Listar postulaciones"
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"/errores/token-invalido\",\n  \"title\": \"Token inválido\",\n  \"status\": 401,\n  \"detail\": \"El token venció. Inicie sesión de nuevo.\",\n  \"instance\": \"/api/v1/postulaciones\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Consultar postulación por id",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/postulaciones/{{postulacionId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "postulaciones",
+            "{{postulacionId}}"
+          ]
+        },
+        "description": "Consultar una postulación"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/{{postulacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "{{postulacionId}}"
+              ]
+            },
+            "description": "Consultar una postulación"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": 57,\n  \"convocatoriaId\": 2,\n  \"postulanteId\": \"8d2f6c1e-4b7a-4f3e-9a51-0c6e2b9d7f40\",\n  \"nombreCompleto\": \"María Fernanda Zambrano Vera\",\n  \"correoContacto\": \"mfzambrano@gmail.com\",\n  \"tituloCuartoNivel\": \"Magíster en Ingeniería de Software\",\n  \"aniosExperienciaDocente\": 4,\n  \"cumpleRequisitos\": true,\n  \"estado\": \"llamada_a_entrevista\",\n  \"fechaEnvio\": \"2026-12-04T14:32:10Z\",\n  \"hojaVida\": {\n    \"nombreArchivo\": \"hv-zambrano-vera.pdf\",\n    \"tamanoBytes\": 482113,\n    \"subidaEn\": \"2026-12-04T14:32:10Z\"\n  }\n}"
+        },
+        {
+          "name": "404 Not Found",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/{{postulacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "{{postulacionId}}"
+              ]
+            },
+            "description": "Consultar una postulación"
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"/errores/no-encontrado\",\n  \"title\": \"Recurso no encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe la postulación 57.\",\n  \"instance\": \"/api/v1/postulaciones/57\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Cambiar estado de la postulación",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/postulaciones/{{postulacionId}}/estado",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "postulaciones",
+            "{{postulacionId}}",
+            "estado"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"llamada_a_entrevista\",\n  \"observacion\": \"Primer lugar en la matriz; entrevista el 10 de diciembre a las 09:00.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Cambiar la etapa de una postulación"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/{{postulacionId}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "{{postulacionId}}",
+                "estado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"llamada_a_entrevista\",\n  \"observacion\": \"Primer lugar en la matriz; entrevista el 10 de diciembre a las 09:00.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Cambiar la etapa de una postulación"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": 57,\n  \"convocatoriaId\": 2,\n  \"postulanteId\": \"8d2f6c1e-4b7a-4f3e-9a51-0c6e2b9d7f40\",\n  \"nombreCompleto\": \"María Fernanda Zambrano Vera\",\n  \"correoContacto\": \"mfzambrano@gmail.com\",\n  \"tituloCuartoNivel\": \"Magíster en Ingeniería de Software\",\n  \"aniosExperienciaDocente\": 4,\n  \"cumpleRequisitos\": true,\n  \"estado\": \"llamada_a_entrevista\",\n  \"fechaEnvio\": \"2026-12-04T14:32:10Z\",\n  \"hojaVida\": {\n    \"nombreArchivo\": \"hv-zambrano-vera.pdf\",\n    \"tamanoBytes\": 482113,\n    \"subidaEn\": \"2026-12-04T14:32:10Z\"\n  }\n}"
+        },
+        {
+          "name": "403 Forbidden",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/{{postulacionId}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "{{postulacionId}}",
+                "estado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"llamada_a_entrevista\",\n  \"observacion\": \"Primer lugar en la matriz; entrevista el 10 de diciembre a las 09:00.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Cambiar la etapa de una postulación"
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"/errores/prohibido\",\n  \"title\": \"Acceso prohibido\",\n  \"status\": 403,\n  \"detail\": \"Solo un EVALUADOR puede cambiar el estado de una postulación.\",\n  \"instance\": \"/api/v1/postulaciones/57/estado\"\n}"
+        },
+        {
+          "name": "409 Conflict",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/{{postulacionId}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "{{postulacionId}}",
+                "estado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"llamada_a_entrevista\",\n  \"observacion\": \"Primer lugar en la matriz; entrevista el 10 de diciembre a las 09:00.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Cambiar la etapa de una postulación"
+          },
+          "status": "Conflict",
+          "code": 409,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"/errores/transicion-invalida\",\n  \"title\": \"Transición de estado inválida\",\n  \"status\": 409,\n  \"detail\": \"La postulación 57 está en recibida y no puede pasar a evaluada.\",\n  \"instance\": \"/api/v1/postulaciones/57/estado\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Ver historial de estados",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/postulaciones/{{postulacionId}}/historial",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "postulaciones",
+            "{{postulacionId}}",
+            "historial"
+          ]
+        },
+        "description": "Ver el historial de estados"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/{{postulacionId}}/historial",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "{{postulacionId}}",
+                "historial"
+              ]
+            },
+            "description": "Ver el historial de estados"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"postulacionId\": 57,\n  \"eventos\": [\n    {\n      \"estadoAnterior\": null,\n      \"estadoNuevo\": \"recibida\",\n      \"cambiadoPor\": \"8d2f6c1e-4b7a-4f3e-9a51-0c6e2b9d7f40\",\n      \"fecha\": \"2026-12-04T14:32:10Z\",\n      \"observacion\": null\n    },\n    {\n      \"estadoAnterior\": \"recibida\",\n      \"estadoNuevo\": \"en_revision\",\n      \"cambiadoPor\": \"1b9e4d7a-0c3f-4e28-8f6d-5a2c7e91b034\",\n      \"fecha\": \"2026-12-07T10:05:44Z\",\n      \"observacion\": \"Cumple cuarto nivel y experiencia; pasa a revisión de la matriz.\"\n    },\n    {\n      \"estadoAnterior\": \"en_revision\",\n      \"estadoNuevo\": \"llamada_a_entrevista\",\n      \"cambiadoPor\": \"1b9e4d7a-0c3f-4e28-8f6d-5a2c7e91b034\",\n      \"fecha\": \"2026-12-08T16:20:03Z\",\n      \"observacion\": \"Primer lugar en la matriz; entrevista el 10 de diciembre a las 09:00.\"\n    }\n  ]\n}"
+        },
+        {
+          "name": "404 Not Found",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/postulaciones/{{postulacionId}}/historial",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "postulaciones",
+                "{{postulacionId}}",
+                "historial"
+              ]
+            },
+            "description": "Ver el historial de estados"
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"/errores/no-encontrado\",\n  \"title\": \"Recurso no encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe la postulación 57.\",\n  \"instance\": \"/api/v1/postulaciones/57\"\n}"
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "postulacionId",
+      "value": "57",
+      "type": "string"
+    }
+  ]
+}
