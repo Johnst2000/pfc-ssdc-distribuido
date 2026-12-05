@@ -246,14 +246,19 @@ Eventos del diseño completo. Solo `convocatoria.publicada` se implementa en E2;
 |---|---|---|---|---|
 | `convocatoria.publicada` | convocatorias | notificaciones, auditoria | `convocatoriaId`, `titulo` | implementado (consume notificaciones) |
 | `postulacion.recibida` | postulaciones | notificaciones, auditoria | `postulacionId`, `convocatoriaId` | planeado |
-| `postulacion.estado-cambiado` | postulaciones | notificaciones, auditoria | `postulacionId`, `convocatoriaId`, `estadoAnterior`, `estadoNuevo` | planeado |
+| `postulacion.estado-cambiado` | postulaciones | notificaciones, auditoria | `postulacionId`, `convocatoriaId`, `estadoAnterior`, `estadoNuevo`, `responsableId`, `motivo` (puede ir vacío) | planeado |
+| `evaluacion.puntaje-cambiado` | evaluacion | auditoria | `postulacionId`, `convocatoriaId`, `criterio`, `valorAnterior`, `valorNuevo`, `responsableId`, `motivo` | planeado |
 | `evaluacion.terminada` | evaluacion | notificaciones, auditoria | `postulacionId`, `convocatoriaId`, `puntajeTotal` | planeado |
+
+Para que `auditoria` guarde los cinco datos de RNF-04, el responsable y el motivo viajan dentro de `datos`; la fecha y la hora son `ocurridoEn` y el valor anterior y el nuevo salen de `estadoAnterior` y `estadoNuevo`, o de `valorAnterior` y `valorNuevo`. `responsableId` es el `X-Usuario-Id` que el gateway entrega al servicio. `evaluacion.puntaje-cambiado` se agregó después del diseño inicial porque `evaluacion.terminada` solo lleva el total y no permite reconstruir qué cambió.
 
 ## 8. Resiliencia (en el gateway)
 
 | Mecanismo | Valor |
 |---|---|
 | Plazo por solicitud | 3 s en total, reintentos incluidos (es el máximo de RNF-07). Cada intento usa el tiempo que queda del plazo |
+| Plazo interno de cada servicio | menor que el del gateway: cada servicio usa un plazo propio hacia sus dependencias para que su 503 llegue antes de que el gateway corte a los 3 s. `convocatorias` espera 2 s la conexión con RabbitMQ (`convocatorias.espera-conexion-ms`) |
+| Llamadas de `ia` | mismo plazo de 3 s, sin excepción. El cliente de `ia` hacia su proveedor usa un plazo propio menor que 3 s. El proveedor previsto es Groq (`llama-3.1-8b-instant`) con `max_tokens=120`, y su ficha indica unos 560 tokens por segundo, es decir, una estimación de 0,2 s de generación más la red, que se comprueba con la prueba de RNF-07 al construir `ia`. Si el proveedor no responde a tiempo, 503 `servicio-no-disponible` y la descripción se escribe a mano (RF-13) |
 | Reintentos | solo en `GET`, hasta 2 más, con 200 ms de espera, dentro del plazo de 3 s. Nunca en `POST` |
 | Circuit breaker | por servicio destino. Abre tras 5 fallos en 30 s. Cuenta timeouts, errores de conexión y respuestas 5xx; los 4xx no cuentan. Con el circuito abierto responde 503 de inmediato. Tras 15 s deja pasar una solicitud de prueba |
 | Límite de solicitudes | 60 por minuto por IP; 10 por minuto en `/api/v1/auth/login` |

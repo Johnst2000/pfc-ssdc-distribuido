@@ -20,8 +20,11 @@ servers:
   - url: http://localhost:8000
     description: Gateway (único punto de entrada)
 tags:
+  - name: Auditoría
   - name: Autenticación
   - name: Convocatorias
+  - name: Evaluaciones
+  - name: IA
   - name: Notificaciones
   - name: Postulaciones
   - name: Salud
@@ -620,6 +623,326 @@ paths:
           $ref: '#/components/responses/LimiteSuperado'
         '503':
           $ref: '#/components/responses/ServicioNoDisponible'
+  /api/v1/evaluaciones/{postulacionId}/puntajes:
+    put:
+      tags: [Evaluaciones]
+      summary: Registrar los puntajes de una postulación
+      description: |
+        No implementado en la prueba de concepto de E2.
+
+        Guarda los puntajes de los cinco criterios de la matriz de valoración (RF-05), el de la entrevista
+        si ya existe (RF-07) y la marca de requisitos mínimos (RF-04). El total se recalcula siempre
+        (RF-06). `evaluacion` comprueba que la postulación existe con `GET /api/v1/postulaciones/{id}`
+        (sin acceder a su base) y toma de ahí la convocatoria. Por cada puntaje que cambia se publica
+        `evaluacion.puntaje-cambiado` con el valor anterior, el nuevo, el responsable (`X-Usuario-Id`) y
+        el motivo. `motivo` es obligatorio cuando algún criterio ya tenía puntaje. Si un evento no se puede
+        publicar, no se guarda nada y se responde 503 `broker-no-disponible`.
+      operationId: registrarPuntajes
+      x-estado: planeado
+      x-roles: [EVALUADOR, ADMINISTRADOR]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PostulacionIdEnRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PuntajesRegistrar'
+            example:
+              cumpleRequisitos: true
+              puntajes:
+                titulos: 8
+                experienciaDocente: 10
+                publicaciones: 6
+                cursos: 4
+                reconocimientos: 2
+                entrevista: null
+              motivo: Primera calificación de la hoja de vida
+      responses:
+        '200':
+          description: Puntajes guardados y eventos enviados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Evaluacion'
+              example:
+                postulacionId: 1042
+                convocatoriaId: 7
+                cumpleRequisitos: true
+                puntajes:
+                  titulos: 8
+                  experienciaDocente: 10
+                  publicaciones: 6
+                  cursos: 4
+                  reconocimientos: 2
+                  entrevista: null
+                puntajeTotal: 30
+                actualizadaEn: '2026-12-04T15:20:00Z'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/Validacion'
+        '429':
+          $ref: '#/components/responses/LimiteSuperado'
+        '503':
+          $ref: '#/components/responses/BrokerOServicioNoDisponible'
+  /api/v1/evaluaciones:
+    get:
+      tags: [Evaluaciones]
+      summary: Listar los postulantes de una convocatoria por puntaje total
+      description: |
+        No implementado en la prueba de concepto de E2.
+
+        Devuelve una página de las evaluaciones de la convocatoria, de mayor a menor puntaje total (RF-08).
+        Con `cumple=false` devuelve aparte a los marcados como "no cumple".
+      operationId: listarEvaluaciones
+      x-estado: planeado
+      x-roles: [EVALUADOR, ADMINISTRADOR]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: convocatoriaId
+          in: query
+          required: true
+          description: Convocatoria cuyas evaluaciones se listan
+          schema:
+            type: integer
+            minimum: 1
+          example: 7
+        - name: cumple
+          in: query
+          description: "`true` lista a quienes cumplen los requisitos mínimos; `false`, a quienes no"
+          schema:
+            type: boolean
+            default: true
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Página de evaluaciones ordenada por puntaje total
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaEvaluaciones'
+              example:
+                items:
+                  - postulacionId: 1042
+                    convocatoriaId: 7
+                    cumpleRequisitos: true
+                    puntajes:
+                      titulos: 8
+                      experienciaDocente: 10
+                      publicaciones: 6
+                      cursos: 4
+                      reconocimientos: 2
+                      entrevista: null
+                    puntajeTotal: 30
+                    actualizadaEn: '2026-12-04T15:20:00Z'
+                page: 1
+                size: 10
+                total: 1
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/Validacion'
+        '429':
+          $ref: '#/components/responses/LimiteSuperado'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /api/v1/auditoria/eventos:
+    get:
+      tags: [Auditoría]
+      summary: Consultar los cambios registrados
+      description: |
+        No implementado en la prueba de concepto de E2.
+
+        Lista los cambios de puntaje y de estado que `auditoria` recibió por evento (RF-12), del más
+        reciente al más antiguo. No hay operación para crearlos ni modificarlos: solo se escriben al
+        consumir `postulacion.estado-cambiado` y `evaluacion.puntaje-cambiado`. Cada registro lleva
+        el hash SHA-256 con el que se detecta si se alteró.
+      operationId: listarEventosAuditoria
+      x-estado: planeado
+      x-roles: [ADMINISTRADOR]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: postulacionId
+          in: query
+          description: Filtra los cambios de una postulación
+          schema:
+            type: integer
+            minimum: 1
+          example: 1042
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Página de registros de auditoría
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaEventosAuditoria'
+              example:
+                items:
+                  - id: 311
+                    tipo: evaluacion.puntaje-cambiado
+                    postulacionId: 1042
+                    convocatoriaId: 7
+                    criterio: titulos
+                    valorAnterior: null
+                    valorNuevo: '8'
+                    responsableId: 9a3c6e1b-52d4-4f7a-b0c8-1e2d3f4a5b6c
+                    motivo: Primera calificación de la hoja de vida
+                    ocurridoEn: '2026-12-04T15:20:00Z'
+                    hash: '<SHA-256 del registro: 64 caracteres hexadecimales>'
+                page: 1
+                size: 10
+                total: 1
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/Validacion'
+        '429':
+          $ref: '#/components/responses/LimiteSuperado'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /api/v1/auditoria/integridad:
+    get:
+      tags: [Auditoría]
+      summary: Verificar que los registros de auditoría no se alteraron
+      description: |
+        No implementado en la prueba de concepto de E2.
+
+        Recalcula el SHA-256 de los últimos `limite` registros y lo compara con el guardado (RF-12). Devuelve
+        los totales y solo los registros sospechosos: `ALTERADO` si el hash no coincide, `SIN_HASH` si no
+        tiene.
+      operationId: verificarIntegridadAuditoria
+      x-estado: planeado
+      x-roles: [ADMINISTRADOR]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limite
+          in: query
+          description: Cuántos registros recientes se verifican
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 1000
+      responses:
+        '200':
+          description: Resumen de la verificación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegridadResumen'
+              example:
+                totalVerificados: 3
+                totalOk: 3
+                totalAlterados: 0
+                totalSinHash: 0
+                registrosSospechosos: []
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/Validacion'
+        '429':
+          $ref: '#/components/responses/LimiteSuperado'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /api/v1/evaluaciones/{postulacionId}/informe:
+    get:
+      tags: [Evaluaciones]
+      summary: Descargar el informe de una postulación con la matriz y los puntajes
+      description: |
+        No implementado en la prueba de concepto de E2.
+
+        Genera el informe en PDF con la matriz de la postulación, el total y la fecha (RF-09). Los datos salen de `evaluacion`;
+        no se consultan las bases de otros servicios.
+      operationId: descargarInformeEvaluacion
+      x-estado: planeado
+      x-roles: [EVALUADOR, ADMINISTRADOR]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PostulacionIdEnRuta'
+      responses:
+        '200':
+          description: Informe en PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/LimiteSuperado'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /api/v1/ia/convocatorias/borrador:
+    post:
+      tags: [IA]
+      summary: Pedir a la IA un borrador de la descripción de una convocatoria
+      description: |
+        No implementado en la prueba de concepto de E2.
+
+        Devuelve un texto propuesto para la descripción (RF-13). No crea ni modifica ninguna convocatoria:
+        el revisor lo revisa y, si lo acepta, lo guarda en la convocatoria. Si el proveedor de IA no
+        responde a tiempo, se responde 503 `servicio-no-disponible` y la descripción se escribe a mano.
+        Mismo plazo de 3 s que el resto de las rutas
+        (sección 8 del contrato).
+      operationId: proponerBorradorConvocatoria
+      x-estado: planeado
+      x-roles: [REVISOR, ADMINISTRADOR]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BorradorSolicitud'
+            example:
+              solicitudes:
+                - materia: Ingeniería de Software
+                  justificacion: Se necesita un docente para el nuevo paralelo del séptimo nivel
+      responses:
+        '200':
+          description: Borrador propuesto, pendiente de aprobación del revisor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BorradorRespuesta'
+              example:
+                descripcion: Se convoca a profesionales con título de cuarto nivel y experiencia docente para la cátedra de Ingeniería de Software.
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/Validacion'
+        '429':
+          $ref: '#/components/responses/LimiteSuperado'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
 components:
   securitySchemes:
     bearerAuth:
@@ -658,6 +981,15 @@ components:
       in: path
       required: true
       description: Identificador de la postulación
+      schema:
+        type: integer
+        minimum: 1
+      example: 1042
+    PostulacionIdEnRuta:
+      name: postulacionId
+      in: path
+      required: true
+      description: Identificador de la postulación que se evalúa
       schema:
         type: integer
         minimum: 1
@@ -1062,3 +1394,181 @@ components:
           type: integer
         total:
           type: integer
+    Puntajes:
+      type: object
+      required: [titulos, experienciaDocente, publicaciones, cursos, reconocimientos]
+      description: Un puntaje por criterio de la matriz de valoración (RF-05). Los máximos los fija la matriz que el administrador configura, no este contrato.
+      properties:
+        titulos:
+          type: number
+          minimum: 0
+        experienciaDocente:
+          type: number
+          minimum: 0
+        publicaciones:
+          type: number
+          minimum: 0
+          description: Publicaciones afines a la cátedra
+        cursos:
+          type: number
+          minimum: 0
+          description: Cursos de actualización
+        reconocimientos:
+          type: number
+          minimum: 0
+          description: Reconocimientos académicos
+        entrevista:
+          type: number
+          minimum: 0
+          nullable: true
+          description: Puntaje de la entrevista (RF-07); nulo hasta que se realiza
+    PuntajesRegistrar:
+      type: object
+      required: [cumpleRequisitos, puntajes]
+      properties:
+        cumpleRequisitos:
+          type: boolean
+          description: "`false` marca a la postulación como \"no cumple\" (RF-04); puede revisarse antes de cerrar la evaluación"
+        puntajes:
+          $ref: '#/components/schemas/Puntajes'
+        motivo:
+          type: string
+          maxLength: 300
+          description: Razón del cambio; obligatorio cuando algún criterio ya tenía puntaje
+    Evaluacion:
+      type: object
+      required: [postulacionId, convocatoriaId, cumpleRequisitos, puntajes, puntajeTotal, actualizadaEn]
+      properties:
+        postulacionId:
+          type: integer
+        convocatoriaId:
+          type: integer
+        cumpleRequisitos:
+          type: boolean
+        puntajes:
+          $ref: '#/components/schemas/Puntajes'
+        puntajeTotal:
+          type: number
+          description: Suma de los cinco criterios y de la entrevista, si existe
+        actualizadaEn:
+          type: string
+          format: date-time
+    PaginaEvaluaciones:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evaluacion'
+        page:
+          type: integer
+        size:
+          type: integer
+        total:
+          type: integer
+    EventoAuditoria:
+      type: object
+      required: [id, tipo, ocurridoEn, hash]
+      properties:
+        id:
+          type: integer
+        tipo:
+          type: string
+          description: Clave del evento que originó el registro, por ejemplo `evaluacion.puntaje-cambiado`
+        postulacionId:
+          type: integer
+        convocatoriaId:
+          type: integer
+        criterio:
+          type: string
+          nullable: true
+          description: Criterio cuyo puntaje cambió; nulo en los cambios de estado
+        valorAnterior:
+          type: string
+          nullable: true
+        valorNuevo:
+          type: string
+          nullable: true
+        responsableId:
+          type: string
+          nullable: true
+          description: Quién hizo el cambio (`X-Usuario-Id`)
+        motivo:
+          type: string
+          nullable: true
+        ocurridoEn:
+          type: string
+          format: date-time
+        hash:
+          type: string
+          description: |
+            SHA-256 de la concatenación de los campos del registro (id, `ocurridoEn`, `tipo`, `postulacionId`, `criterio`, `valorAnterior`, `valorNuevo`, `responsableId` y `motivo`). Se guarda al recibir el evento; `GET /api/v1/auditoria/integridad` lo recalcula y lo compara.
+    PaginaEventosAuditoria:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventoAuditoria'
+        page:
+          type: integer
+        size:
+          type: integer
+        total:
+          type: integer
+    BorradorSolicitud:
+      type: object
+      required: [solicitudes]
+      description: Contexto con el que se redacta la descripción, con la materia y la justificación de cada solicitud
+      properties:
+        solicitudes:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [justificacion]
+            properties:
+              materia:
+                type: string
+                maxLength: 200
+              justificacion:
+                type: string
+                minLength: 3
+                maxLength: 1000
+    BorradorRespuesta:
+      type: object
+      required: [descripcion]
+      properties:
+        descripcion:
+          type: string
+          description: Texto propuesto; no se publica sin la aprobación del revisor
+    IntegridadResumen:
+      type: object
+      required: [totalVerificados, totalOk, totalAlterados, totalSinHash, registrosSospechosos]
+      properties:
+        totalVerificados:
+          type: integer
+        totalOk:
+          type: integer
+        totalAlterados:
+          type: integer
+        totalSinHash:
+          type: integer
+        registrosSospechosos:
+          type: array
+          items:
+            type: object
+            required: [id, estado, hashGuardado, hashCalculado]
+            properties:
+              id:
+                type: integer
+              estado:
+                type: string
+                enum: [ALTERADO, SIN_HASH]
+              hashGuardado:
+                type: string
+                nullable: true
+              hashCalculado:
+                type: string

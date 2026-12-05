@@ -56,6 +56,8 @@ El gateway concentra los mecanismos que protegen a los servicios y al usuario cu
 \textbf{Mecanismo} & \textbf{Valor} \\
 \midrule
 Plazo por solicitud & 3 segundos en total, reintentos incluidos (máximo de RNF-07). \\
+Plazo interno & Cada servicio usa uno menor que el del gateway hacia sus dependencias; \texttt{convocatorias} espera 2 segundos al broker. \\
+Llamadas de \texttt{ia} & Mismo plazo de 3 segundos; el cliente de \texttt{ia} hacia su proveedor usa uno menor. El plazo se apoya en la velocidad que indica la ficha del proveedor y se comprueba al construir \texttt{ia}. \\
 Reintentos & Solo en \texttt{GET}, hasta 2 más con 200 ms de espera, dentro del plazo de 3 segundos. Nunca en \texttt{POST}, para no repetir una orden. \\
 Circuit breaker & Uno por servicio destino. Abre tras 5 fallos en 30 segundos (timeouts, errores de conexión y respuestas 5xx; los 4xx no cuentan). Abierto, responde 503 de inmediato; a los 15 segundos deja pasar una solicitud de prueba. \\
 Límite de solicitudes & 60 por minuto por IP, y 10 por minuto en el login. \\
@@ -146,7 +148,8 @@ Todos los eventos usan el exchange \path|ssdc.eventos| (tipo \emph{topic}) y el 
 \midrule
 \path|convocatoria.publicada| & convocatorias & \texttt{convocatoriaId}, \texttt{titulo}. Consumen notificaciones y auditoría; en E2 solo notificaciones. \\
 \path|postulacion.recibida| & postulaciones & \texttt{postulacionId}, \texttt{convocatoriaId}. Planeado. \\
-\path|postulacion.estado-cambiado| & postulaciones & \texttt{postulacionId}, \texttt{convocatoriaId}, estado anterior y nuevo. Planeado. \\
+\path|postulacion.estado-cambiado| & postulaciones & \texttt{postulacionId}, \texttt{convocatoriaId}, estado anterior y nuevo, \texttt{responsableId} y \texttt{motivo}. Planeado. \\
+\path|evaluacion.puntaje-cambiado| & evaluacion & \texttt{postulacionId}, \texttt{convocatoriaId}, \texttt{criterio}, valor anterior y nuevo, \texttt{responsableId} y \texttt{motivo}. Consume auditoría. Planeado. \\
 \path|evaluacion.terminada| & evaluacion & \texttt{postulacionId}, \texttt{convocatoriaId}, \texttt{puntajeTotal}. Planeado. \\
 \bottomrule
 \end{tabularx}
