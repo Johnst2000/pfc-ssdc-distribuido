@@ -38,7 +38,13 @@
 % --- Datos del proyecto ------------------------------------------------
 \newcommand{\proyecto}{SSDC distribuido} % nombre final a decidir
 \newcommand{\repo}{https://github.com/Johnst2000/pfc-ssdc-distribuido}
-\newcommand{\fechaentrega}{21 de noviembre de 2026}
+\newcommand{\fechaentrega}{5 de diciembre de 2026}
+
+% Incluye una sección solo si el archivo ya existe en docs/secciones/,
+% para que el documento compile mientras cada autor sube la suya.
+\newcommand{\seccion}[1]{\IfFileExists{secciones/#1.tex}{\input{secciones/#1}}{}}
+% Igual, pero la sección toma el número de su archivo (15_... sale como 15).
+\newcommand{\seccionnum}[2]{\IfFileExists{secciones/#2.tex}{\setcounter{section}{\numexpr#1-1\relax}\input{secciones/#2}}{}}
 
 \begin{document}
 
@@ -50,7 +56,9 @@
   \vspace{0.3cm}
   {\large Facultad de Ciencias de la Computación\par}
   \vspace{2cm}
-  {\Large\bfseries TA-PFC-E1: Definición, requisitos y arquitectura base\par}
+  {\Large\bfseries TA-PFC-E2: Microservicios, API y contenedores\par}
+  \vspace{0.3cm}
+  {\large Versión 2.0\par}
   \vspace{0.5cm}
   {\LARGE\bfseries \proyecto\par}
   \vspace{2cm}
@@ -104,9 +112,45 @@
 \input{secciones/12_riesgo_R4}
 \input{secciones/12_riesgo_R5}
 \input{secciones/13_plan}
-\input{secciones/14_aportes_ia}
+
+% ============================== ENTREGA 2 ==============================
+\clearpage
+\phantomsection
+\addcontentsline{toc}{part}{Entrega 2: microservicios, API y contenedores}
+{\centering\Large\bfseries Entrega 2: microservicios, API y contenedores\par}
+\vspace{1em}
+
+\seccionnum{15}{15_registro_cambios}
+\seccionnum{16}{16_descomposicion_bd}
+\seccionnum{17}{17_gateway}
+\seccionnum{18}{18_contrato_api}
+\seccionnum{19}{19_comunicacion_asincrona}
+\seccionnum{20}{20_seguridad_servicios}
+\seccionnum{21}{21_contenerizacion}
+\seccionnum{22}{22_resiliencia}
+\seccionnum{23}{23_trazabilidad}
+\seccionnum{24}{24_cap_riesgos_e2}
+\seccionnum{25}{25_adr_e2}
+\seccionnum{26}{26_prueba_concepto}
+
+% Aportes y declaración de IA de E2, separados (cada integrante sube los suyos).
+\section{Tabla de aportes}
+\seccion{aportes_joseph}
+\seccion{aportes_aldair}
+\seccion{aportes_eduardo}
+\seccion{aportes_john}
+
+\section{Declaración de uso de inteligencia artificial}
+\seccion{ia_joseph}
+\seccion{ia_aldair}
+\seccion{ia_eduardo}
+\seccion{ia_john}
 
 % ============================== REFERENCIAS ============================
 \printbibliography[heading=bibintoc,title={Referencias}]
+
+% ================================ ANEXOS ===============================
+\appendix
+\input{secciones/14_aportes_ia}
 
 \end{document}
