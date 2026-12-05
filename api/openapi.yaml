@@ -1368,8 +1368,10 @@ components:
         estadoAnterior:
           type: string
           nullable: true
-          enum: [recibida, en_revision, llamada_a_entrevista, evaluada, enviada_a_autoridades, null]
-          description: Estado previo al cambio; nulo en el envío inicial
+          description: |
+            Estado previo al cambio; nulo en el envío inicial. Si no es nulo toma uno de los valores
+            de `EstadoPostulacion`: `recibida`, `en_revision`, `llamada_a_entrevista`, `evaluada` o
+            `enviada_a_autoridades`.
         estado:
           $ref: '#/components/schemas/EstadoPostulacion'
         fecha:
