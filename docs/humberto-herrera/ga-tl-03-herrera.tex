@@ -1,0 +1,100 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{lmodern,microtype,array,booktabs,tabularx}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{3em}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+\begin{center}
+{\large\bfseries GA-TL-03 --- Diseño y documentación del API REST con OpenAPI 3}\\[2pt]
+Servicio de Postulaciones del SSDC distribuido\\[2pt]
+Humberto Aldair Herrera Barco · Equipo CHRS · Aplicaciones Distribuidas (ISR-701), 7.º A · UTEQ\\[2pt]
+\url{https://github.com/Johnst2000/pfc-ssdc-distribuido/tree/main/docs/humberto-herrera}
+\end{center}
+
+\section{Decisiones de diseño}
+
+\textbf{Servicio elegido.} Documenté Postulaciones porque ahí ocurre el
+proceso central del SSDC: el docente envía su hoja de vida, el sistema marca si
+cumple los requisitos mínimos y los evaluadores llevan la postulación hasta el
+informe. Convocatorias e Identidad solo le dan soporte.
+
+\textbf{Nombres de recursos.} El recurso es \texttt{/postulaciones}, en plural
+y sin verbos. Las dos acciones que no son una lectura simple se modelan como
+subrecursos: \texttt{/postulaciones/\{id\}/estado}, que se reemplaza con
+\texttt{PUT} porque el cliente envía la etapa completa que debe quedar, y
+\texttt{/postulaciones/\{id\}/historial}, que solo se lee. Todas las rutas
+llevan \texttt{/api/v1} y coinciden con la tabla de rutas del gateway del
+equipo, así el contrato se puede implementar sin cambiar el gateway. El listado
+se pagina con \texttt{page} y \texttt{size} (máximo 50, igual que
+Convocatorias). El historial no se pagina: una postulación pasa como máximo por
+cinco etapas.
+
+\textbf{Códigos de estado.} El envío responde \textbf{201} con la cabecera
+\texttt{Location}, porque crea una postulación con id propio; las lecturas y el
+cambio de estado responden \textbf{200}. Separé dos errores de cliente que
+suelen mezclarse: \textbf{400} cuando la solicitud no se puede leer (JSON roto,
+un \texttt{id} que no es número, multipart sin archivo) y \textbf{422} cuando se
+leyó pero un campo no cumple las reglas (correo inválido, PDF de más de 5 MB).
+La guía exige 400 y el contrato de integración del equipo ya usa 422 para
+validación; con esta división cumplo ambas cosas. \textbf{404} aparece en los
+cinco endpoints: en las rutas con \texttt{\{id\}} si la postulación no existe, en
+el envío si la convocatoria no está publicada y en el listado si se filtra por
+una convocatoria inexistente. Cuando un \texttt{POSTULANTE} pide una
+postulación ajena también recibe 404 y no 403, para no revelar que ese id
+existe. Agregué \textbf{409} para la postulación duplicada y el salto de etapa,
+\textbf{403} para el rol incorrecto y \textbf{503} con \texttt{Retry-After}
+cuando Convocatorias, RabbitMQ o el propio servicio no responden, que es lo que
+devuelve el gateway con el circuito abierto.
+
+\textbf{Formato de errores.} Todas las respuestas de error usan el esquema
+\texttt{Problema} con \texttt{application/problem+json} (RFC 9457), el mismo
+del contrato de integración: \texttt{type}, \texttt{title}, \texttt{status},
+\texttt{detail} e \texttt{instance}, más \texttt{errores} con campo y motivo
+solo en el 422. Añadí dos tipos que el equipo no tenía:
+\texttt{solicitud-mal-formada} (400) e \texttt{interno} (500).
+
+\textbf{Seguridad.} Las cinco rutas usan \texttt{bearerAuth} (JWT RS256 de
+Identidad). El id del postulante nunca viaja en el formulario: el servicio lo
+toma de \texttt{X-Usuario-Id}, que escribe el gateway tras verificar el token,
+así nadie puede postular a nombre de otro.
+
+\section{Endpoints y requisitos funcionales}
+
+\begin{tabularx}{\linewidth}{@{}l l Y@{}}
+\toprule
+\textbf{Método} & \textbf{Ruta} & \textbf{Requisito y relación} \\ \midrule
+POST & \texttt{/api/v1/postulaciones} & RF-01: enviar la hoja de vida en PDF; RF-04: calcula \texttt{cumpleRequisitos}. \\
+GET & \texttt{/api/v1/postulaciones} & RF-02: hojas de vida en un solo listado por convocatoria; RF-11: el postulante solo ve las suyas. \\
+GET & \texttt{/api/v1/postulaciones/\{id\}} & RF-03: consultar la etapa actual de la postulación. \\
+PUT & \texttt{/api/v1/postulaciones/\{id\}/estado} & RF-03: avanzar de etapa; RF-04: pasar a revisión solo a quien cumple. \\
+GET & \texttt{/api/v1/postulaciones/\{id\}/historial} & RF-03: cada cambio de estado muestra su fecha. \\
+\bottomrule
+\end{tabularx}
+
+\section{Aportes}
+
+\begin{tabularx}{\linewidth}{@{}l Y l@{}}
+\toprule
+\textbf{Integrante} & \textbf{Aporte} & \textbf{Commits} \\ \midrule
+Humberto Aldair Herrera Barco & Actividad individual: contrato OpenAPI, colección y entorno de Postman, captura de validación, este informe y el README de la carpeta. & \href{https://github.com/aldhair00/GA-TL-03/commits/main}{GA-TL-03} y \href{https://github.com/Johnst2000/pfc-ssdc-distribuido/commits/main/docs/humberto-herrera}{PFC} \\
+\bottomrule
+\end{tabularx}
+
+\section{Declaración de uso de inteligencia artificial}
+
+Usé Claude Opus 5.5 (Anthropic), en diciembre de 2026, para preparar un borrador del contrato, de la colección
+de Postman y de este informe. Revisé y reescribí el contenido, comprobé que las
+rutas, roles y errores coincidieran con el contrato de integración del equipo
+(\texttt{docs/contrato-integracion.md}) y con RF-01 a RF-04 y RF-11, validé el
+contrato sin errores en Swagger Editor y verifiqué que los ejemplos de Postman
+fueran los mismos del contrato.
+
+\end{document} 
