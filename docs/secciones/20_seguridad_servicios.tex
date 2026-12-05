@@ -1,0 +1,88 @@
+% Responsable: Aldair Herrera (Documentación)
+% Describe lo implementado en src/identidad y la verificación en el gateway.
+\section{Seguridad entre servicios}
+
+La seguridad se reparte entre \texttt{identidad}, que conoce las contraseñas y firma
+los tokens, y el gateway, que los verifica antes de enrutar. Los demás servicios no
+reciben el token: reciben la identidad ya comprobada en cabeceras. La autenticación es
+uno de los puntos que más trabajos de seguridad en microservicios abordan
+\cite{berardi2022microservice}, y el reparto elegido sigue el patrón de autenticar una
+sola vez y validar el token en cada solicitud \cite{venckauskas2023token}.
+
+\subsection{Dónde se guardan las credenciales}
+
+Solo \texttt{identidad} guarda credenciales, en la tabla \texttt{usuarios} de
+\texttt{db-identidad}. La contraseña se almacena con BCrypt
+(\texttt{spring-security-crypto}) y nunca en claro. Ningún otro servicio lee esa base,
+y la base no se publica al host. El primer usuario, con rol \texttt{ADMINISTRADOR}, se
+crea al arrancar a partir de \texttt{ADMIN\_USUARIO} y \texttt{ADMIN\_CLAVE}.
+
+\subsection{Emisión de tokens}
+
+\texttt{POST /api/v1/auth/login} comprueba la contraseña y entrega dos tokens firmados
+con RS256 mediante \texttt{jjwt}:
+
+\begin{itemize}
+  \item \textbf{Acceso}, válido 15 minutos, con los claims \texttt{iss}, \texttt{sub},
+        \texttt{rol}, \texttt{iat}, \texttt{exp} y \texttt{jti}, y el encabezado
+        \texttt{kid} igual a \texttt{ssdc-1}.
+  \item \textbf{Renovación}, válido 7 días y marcado con \texttt{typ=refresh}. De este
+        token se guarda solo su SHA-256, en la tabla \texttt{refresh\_tokens}. Se usa
+        SHA-256 y no BCrypt porque el token es largo y aleatorio, y BCrypt solo
+        considera los primeros 72 bytes.
+\end{itemize}
+
+Si el usuario no existe o la contraseña falla, la respuesta es la misma: 401
+\texttt{credenciales-invalidas}, para no revelar qué usuarios existen.
+
+\subsection{Renovación con rotación}
+
+\texttt{POST /api/v1/auth/refresh} verifica la firma, el emisor, el vencimiento y que
+el token sea de renovación. Después busca su \texttt{jti} en la base y comprueba que el
+hash coincida, que no esté revocado y que no haya vencido. Si todo es correcto, revoca
+ese token y emite un par nuevo. Un token de renovación ya usado, robado o reenviado
+recibe 401 \texttt{refresh-invalido}. Guardar el token de renovación en la base para
+poder revocarlo es la misma solución que describen Aldea y Bocu para Spring Boot
+\cite{aldea2025authentication}.
+
+\subsection{Verificación en el gateway}
+
+El gateway obtiene la clave pública de \texttt{GET /api/v1/auth/public-key} por la red
+interna, ruta que no publica hacia fuera. Con ella valida la firma, el emisor y el
+vencimiento de cada token, y acepta solo RS256. Responde 401 si falta el token o es
+inválido, 403 si el rol no tiene permiso para la ruta y 503 mientras no tenga la clave
+pública (sección 17). Antes de reenviar, descarta las cabeceras \texttt{X-Usuario-*}
+que mande el cliente y escribe \texttt{X-Usuario-Id} y \texttt{X-Usuario-Rol} desde el
+token verificado. Los servicios confían en esas cabeceras porque solo el gateway es
+alcanzable desde fuera de la red \texttt{ssdc-red}.
+
+Como el gateway solo tiene la clave pública, puede verificar tokens pero no
+emitirlos. La clave privada no sale de \texttt{identidad}.
+
+\subsection{Protección de los secretos}
+
+\begin{itemize}
+  \item El par de claves RSA se genera la primera vez que arranca \texttt{identidad} y
+        se guarda en el volumen \texttt{identidad-claves} (\texttt{/claves}). La clave
+        privada queda con permisos \texttt{rw-------}. El \texttt{.gitignore} excluye
+        los archivos \texttt{*.pem} y \texttt{*.key}.
+  \item Las contraseñas de las bases, del broker y del administrador están solo en
+        \texttt{.env}, que no se sube. \texttt{.env.example} trae únicamente los
+        nombres de las variables.
+  \item \texttt{application.properties} no tiene valores por defecto para la base ni
+        para el administrador: si falta una variable, \texttt{identidad} no arranca.
+  \item El contenedor se ejecuta con un usuario sin privilegios.
+\end{itemize}
+
+\subsection{Verificación y limitaciones}
+
+Las pruebas JUnit de \texttt{TokenServiceTest} comprueban que el token de acceso lleva
+los claims del contrato y se verifica con la clave pública, que un token de acceso no
+sirve como token de renovación y que las claves no se regeneran al reiniciar. En
+Docker, contra PostgreSQL 16, se comprobó que Flyway crea las tablas y que el inicio de
+sesión entrega el par de tokens.
+
+Quedan dos limitaciones. Un token de acceso emitido sigue siendo válido hasta que vence
+(15 minutos), aunque se desactive al usuario. Y si se borra el volumen
+\texttt{identidad-claves}, se genera un par de claves nuevo y todos los tokens
+emitidos dejan de valer.
