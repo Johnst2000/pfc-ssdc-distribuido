@@ -18,12 +18,11 @@ Evolución del **Sistema de Selección Docente y Convocatorias (SSDC)** de la Un
 ## Estructura del repositorio
  
 ```
-/docker-compose.yml  orquestación de los servicios
-/src/                servicios del esqueleto
-/src/identidad/      servicio de identidad (en preparación)
-/gateway/            API Gateway (en preparación)
-/api/                contrato openapi.yaml (en preparación)
+/docker-compose.yml  orquestación de los servicios (variables en .env.example)
+/src/                servicios: gateway, identidad, convocatorias, notificaciones y plantilla-java
+/api/                contrato openapi.yaml (OpenAPI 3.0.3)
 /docs/               documento LaTeX (.tex, .bib), figuras y PDF compilado
+/docs/contrato-integracion.md  valores que comparten los servicios
 /docs/adr/           registros de decisiones de arquitectura (ADR)
 /docs/diagramas/     diagramas editables (.drawio)
 /evidencias/         acta o encuesta, fotografías y capturas
@@ -37,7 +36,10 @@ Actividad individual de la Semana 6. Cada integrante trabaja en su carpeta, con 
 
 | Integrante | Carpeta |
 |---|---|
+| Silva Triviño John Jairo | `docs/john-silva/` |
+| Herrera Barco Humberto Aldair | `docs/humberto-herrera/` |
 | Reinoso Vélez Eduardo David | `docs/eduardo-reinoso/` |
+| Calderón Saltos Joseph Alexander | `docs/joseph-calderon/` |
  
 ## Cómo compilar el documento
  
