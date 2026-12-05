@@ -1,0 +1,89 @@
+\section{CAP, PACELC y riesgos de E2}
+\emergencystretch=3em
+
+La separación de bases evita que un servicio escriba en las tablas de otro,
+pero agrega dependencias de red para las operaciones que necesitan datos de
+más de un dominio. CAP describe la elección entre consistencia y
+disponibilidad ante una partición en un sistema replicado. PACELC añade que
+sin partición aún se elige entre latencia y consistencia
+\cite{gilbert2002brewer,abadi2012pacelc}. La prueba de concepto
+usa una instancia de cada base, así que estas categorías explican las decisiones
+por operación. La caída de un contenedor no prueba consistencia entre réplicas
+ni permite clasificar todo el SSDC como CP o AP.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Decisiones por operación y alcance de la evidencia}
+\begin{tabularx}{\linewidth}{@{}p{3.05cm}XX@{}}
+\toprule
+\textbf{Operación} & \textbf{Decisión ante un fallo de comunicación} &
+\textbf{Costo o evidencia} \\
+\midrule
+Login y renovación & Identidad verifica credenciales y registra la
+rotación antes de confirmar una sesión. & Se acepta el costo de confirmar
+la operación con su base. La prueba de concepto mostró el login por el
+gateway. \\
+Publicar convocatoria & Se exige confirmación de RabbitMQ. Si no se
+puede publicar el evento, la convocatoria conserva su estado. &
+La confirmación añade espera. Con RabbitMQ detenido se observó 503
+\texttt{broker-no-disponible} y estado borrador (sección 26). \\
+Recibir un aviso & Si Notificaciones está detenido, la publicación
+puede continuar tras la confirmación del broker. La cola conserva el aviso
+para procesarlo después. & El aviso puede aparecer más tarde. La entrega
+es al menos una vez y Notificaciones deduplica en memoria por
+\texttt{eventId}. \\
+Postulación, evaluación y auditoría & Se debe validar los datos con el
+servicio dueño y evitar confirmar una escritura sin registro. La
+auditoría que consume eventos puede quedar temporalmente atrasada. &
+El diseño admite el costo de una llamada interna y la demora del consumo.
+Corresponde a servicios planeados y falta validarlo. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Riesgos y controles}
+
+Los escenarios R1 a R5 de la sección 12 siguen siendo relevantes.
+La siguiente tabla indica qué control se aplica en E2 y qué queda por
+comprobar. Los escenarios de despliegue gradual, recuperación y cambio
+de esquema se consideran riesgos abiertos hasta que se ejecuten sus
+pruebas específicas.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Seguimiento de riesgos E2}
+\begin{tabularx}{\linewidth}{@{}p{2.25cm}XX@{}}
+\toprule
+\textbf{Riesgo} & \textbf{Control o decisión de diseño} &
+\textbf{Evidencia o actividad pendiente} \\
+\midrule
+R1: alcance de cambios & Separar responsabilidades y probar el
+contrato antes de desplegar cambios de ruta o configuración. &
+Falta comprobar un despliegue gradual y una reversión. \\
+R2: avisos pendientes & Usar cola durable, confirmación, reintentos y
+cola de fallidos. La deduplicación en memoria no conserva su historial
+tras un reinicio. & Se observó el consumo y la cola de fallidos. Falta
+verificar qué ocurre al reentregar un aviso después de reiniciar
+Notificaciones. \\
+R3: entrada válida no prevista & Cubrir casos límite del contrato y
+contener los fallos con plazo y disyuntor por servicio. & Se observó
+el 503 al detener un destino. Falta medir su tiempo de respuesta y
+comprobar la recuperación del circuito en Compose. \\
+R4: cambios de esquema & Separar las bases y usar migraciones
+versionadas de Flyway. Hibernate valida el esquema al iniciar. &
+Falta ensayar la reversión de una migración incompatible. \\
+R5: error de automatización & Documentar el orden de arranque, usar
+verificaciones de salud y limitar la configuración del broker a su
+servicio de inicialización. & El arranque se documentó en la sección 26.
+Falta ensayar la recuperación ante un error de automatización. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Queda un límite en la publicación: si RabbitMQ ya confirmó el evento y
+luego falla el commit de la base, el evento podría haberse emitido antes de
+guardar el cambio. El patrón de bandeja de salida transaccional queda como
+mejora para una entrega posterior. La evidencia del broker apagado cubre
+el fallo anterior a la confirmación, una etapa distinta de ese proceso.
