@@ -764,10 +764,11 @@ paths:
       description: |
         No implementado en la prueba de concepto de E2.
 
-        Lista los cambios de puntaje y de estado que `auditoria` recibió por evento (RF-12), del más
-        reciente al más antiguo. No hay operación para crearlos ni modificarlos: solo se escriben al
-        consumir `postulacion.estado-cambiado` y `evaluacion.puntaje-cambiado`. Cada registro lleva
-        el hash SHA-256 con el que se detecta si se alteró.
+        Lista los registros que `auditoria` guarda al recibir cada evento del contrato (sección 7),
+        del más reciente al más antiguo (RF-12). Los cambios de estado y de puntaje llevan valor
+        anterior y nuevo; los otros eventos los dejan vacíos. No hay operación para crearlos ni
+        modificarlos: solo se escriben al consumir los eventos. Cada registro lleva el hash SHA-256
+        con el que se detecta si se alteró.
       operationId: listarEventosAuditoria
       x-estado: planeado
       x-roles: [ADMINISTRADOR]
