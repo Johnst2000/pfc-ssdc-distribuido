@@ -1,0 +1,89 @@
+% Responsable: Aldair Herrera (Documentación)
+% Fuentes: api/openapi.yaml, docs/contrato-integracion.md (secciones 4 y 7),
+% secciones 05 y 06 de este documento.
+\section{Matriz de trazabilidad}
+
+La matriz relaciona cada requisito con el servicio que lo atiende y con las
+operaciones de \texttt{api/openapi.yaml} o los eventos de la sección 7 del contrato
+de integración que lo implementan. La columna \enquote{Estado} copia el valor de
+\texttt{x-estado} del OpenAPI: \emph{impl.} para lo que funciona en la prueba de
+concepto de E2 y \emph{plan.} para lo que está diseñado pero no implementado. Todas
+las rutas se llaman a través del gateway.
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{8.7cm}>{\raggedright\arraybackslash}p{1.4cm}@{}}
+\caption{Requisitos funcionales, servicios y operaciones}\label{tab:matriz-rf}\\
+\toprule
+\textbf{RF} & \textbf{Servicio} & \textbf{Operación o evento} & \textbf{Estado} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{RF} & \textbf{Servicio} & \textbf{Operación o evento} & \textbf{Estado} \\
+\midrule
+\endhead
+RF-01 & postulaciones & \texttt{POST} \nolinkurl{/api/v1/postulaciones}; evento \texttt{postulacion.recibida} & plan. \\
+RF-02 & postulaciones & \texttt{GET} \nolinkurl{/api/v1/postulaciones}; \texttt{GET} \nolinkurl{/api/v1/postulaciones/{id}} & plan. \\
+RF-03 & postulaciones, notificaciones & \texttt{GET} \nolinkurl{/api/v1/postulaciones/{id}}; \texttt{GET} \nolinkurl{/api/v1/postulaciones/{id}/historial}; evento \texttt{postulacion.estado-cambiado} & plan. \\
+RF-04 & evaluacion & \texttt{PUT} \nolinkurl{/api/v1/evaluaciones/{postulacionId}/puntajes} (campo \texttt{cumpleRequisitos}) & plan. \\
+RF-05 & evaluacion & \texttt{PUT} \nolinkurl{/api/v1/evaluaciones/{postulacionId}/puntajes} (esquema \texttt{Puntajes}) & plan. \\
+RF-06 & evaluacion & \texttt{PUT} \nolinkurl{/api/v1/evaluaciones/{postulacionId}/puntajes} (recalcula \texttt{puntajeTotal}); evento \texttt{evaluacion.terminada} & plan. \\
+RF-07 & postulaciones, evaluacion & \texttt{PUT} \nolinkurl{/api/v1/postulaciones/{id}/estado} (estado \texttt{llamada\_a\_entrevista}); \texttt{PUT} \nolinkurl{/api/v1/evaluaciones/{postulacionId}/puntajes} (puntaje de la entrevista) & plan. \\
+RF-08 & evaluacion & \texttt{GET} \nolinkurl{/api/v1/evaluaciones} (ordenado por puntaje total) & plan. \\
+RF-09 & evaluacion & \texttt{GET} \nolinkurl{/api/v1/evaluaciones/{postulacionId}/informe} & plan. \\
+RF-10 & postulaciones & \texttt{PUT} \nolinkurl{/api/v1/postulaciones/{id}/estado} (estado \texttt{enviada\_a\_autoridades}). La aprobación por cada consejo no tiene operación en E2 & plan. (parcial) \\
+RF-11 & identidad, gateway & \texttt{POST} \nolinkurl{/api/v1/auth/login}; \texttt{POST} \nolinkurl{/api/v1/auth/refresh}; \texttt{GET} \nolinkurl{/api/v1/auth/public-key} (interna); verificación del JWT y del rol en el gateway & impl. \\
+RF-12 & auditoria & \texttt{GET} \nolinkurl{/api/v1/auditoria/eventos}; \texttt{GET} \nolinkurl{/api/v1/auditoria/integridad}; consume los cinco eventos del contrato & plan. \\
+RF-13 & ia & \texttt{POST} \nolinkurl{/api/v1/ia/convocatorias/borrador} & plan. \\
+RF-14 & convocatorias, notificaciones & \texttt{GET} \nolinkurl{/api/v1/convocatorias}; \texttt{GET} \nolinkurl{/api/v1/convocatorias/{id}}; \texttt{POST} \nolinkurl{/api/v1/convocatorias/{id}/publicar}; evento \texttt{convocatoria.publicada}; \texttt{GET} \nolinkurl{/api/v1/notificaciones} & impl. \\
+\bottomrule
+\end{longtable}
+}
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{8.9cm}@{}}
+\caption{Requisitos no funcionales y servicios}\label{tab:matriz-rnf}\\
+\toprule
+\textbf{RNF} & \textbf{Servicio} & \textbf{Cómo lo atiende} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{RNF} & \textbf{Servicio} & \textbf{Cómo lo atiende} \\
+\midrule
+\endhead
+RNF-01 & gateway, postulaciones, evaluacion & Un salto de red por consulta a través del gateway. La prueba de 50 sesiones necesita el compose completo y sigue pendiente. \\
+RNF-02 & identidad, gateway & \texttt{identidad} firma el JWT RS256 y guarda las contraseñas con BCrypt; el gateway verifica firma, emisor, vencimiento y rol en cada ruta protegida. Secretos solo en \texttt{.env}. \\
+RNF-03 & evaluacion & El total se recalcula siempre a partir de los cinco criterios y de la entrevista. \\
+RNF-04 & auditoria, postulaciones, evaluacion & Los eventos \texttt{postulacion.estado-cambiado} y \texttt{evaluacion.puntaje-cambiado} llevan responsable, fecha, valor anterior, valor nuevo y motivo. \\
+RNF-05 & postulaciones, evaluacion & Cada uno guarda sus datos en su propia base PostgreSQL, que sobrevive al reinicio del contenedor. \\
+RNF-06 & postulaciones & Envío del PDF y consulta del estado en dos operaciones. La prueba con cinco usuarios queda para E4. \\
+RNF-07 & gateway, convocatorias, postulaciones & El gateway responde 503 \texttt{servicio-no-disponible} con un tiempo de espera de 3\,s y circuit breaker; \texttt{convocatorias} responde 503 \texttt{broker-no-disponible} y no cambia el estado si RabbitMQ no responde. \\
+\bottomrule
+\end{longtable}
+}
+
+La tabla~\ref{tab:matriz-servicios} comprueba la relación en sentido inverso:
+ningún servicio queda sin requisito y ningún requisito sin servicio.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Servicios y requisitos que atienden}\label{tab:matriz-servicios}
+\begin{tabularx}{\linewidth}{@{}p{2.6cm}p{2.5cm}X@{}}
+\toprule
+\textbf{Servicio} & \textbf{Estado en E2} & \textbf{Requisitos} \\
+\midrule
+gateway        & implementado & RF-11; RNF-01, RNF-02, RNF-07 \\
+identidad      & implementado & RF-11; RNF-02 \\
+convocatorias  & implementado & RF-14; RNF-07 \\
+notificaciones & implementado & RF-03, RF-14 \\
+postulaciones  & planeado     & RF-01, RF-02, RF-03, RF-07, RF-10; RNF-01, RNF-04, RNF-05, RNF-06, RNF-07 \\
+evaluacion     & planeado     & RF-04, RF-05, RF-06, RF-07, RF-08, RF-09; RNF-01, RNF-03, RNF-04, RNF-05 \\
+auditoria      & planeado     & RF-12; RNF-04 \\
+ia             & planeado     & RF-13 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+RF-10 queda atendido solo en parte: el estado \texttt{enviada\_a\_autoridades} registra
+el envío del informe, pero la aprobación por el Consejo Directivo, el Consejo
+Académico y el Consejo Universitario no tiene todavía una operación propia.
