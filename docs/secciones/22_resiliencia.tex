@@ -1,0 +1,57 @@
+\section{Resiliencia}
+\label{sec:e2-resiliencia}
+\emergencystretch=3em
+
+El ADR-004 y la sección 8 del contrato de integración fijan los valores
+de resiliencia. El gateway los aplica a sus llamadas HTTP. El límite de
+RNF-07 es de 3 segundos desde la solicitud hasta el error informado al
+cliente, con los reintentos dentro del mismo plazo. Una operación fallida
+debe conservar el estado que corresponda y responder con un error HTTP.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Política de resiliencia aplicada en el gateway}
+\begin{tabularx}{\linewidth}{@{}p{3.45cm}X@{}}
+\toprule
+\textbf{Mecanismo} & \textbf{Comportamiento} \\
+\midrule
+Plazo de respuesta & Cada intento usa el tiempo que queda del plazo
+total de 3 s. Al agotar el plazo, el gateway deja de esperar al destino. \\
+Reintentos de lectura & Solo para \texttt{GET}, con hasta dos reintentos
+y 200 ms de espera entre intentos si hay tiempo disponible. Los
+\texttt{POST}, incluidos login y publicación, se envían una vez. \\
+Circuit breaker & Un circuito por servicio. Abre con cinco fallos en
+30 s, aunque haya respuestas exitosas entre ellos. Cuenta fallos de
+conexión, timeouts y respuestas HTTP 5xx. Los 4xx no suman fallos. \\
+Recuperación del circuito & Tras 15 s se permite un solo intento de
+prueba. Si el destino vuelve a responder sin fallo, el circuito se
+cierra. Si falla, vuelve a abrirse. \\
+Límite de solicitudes & 60 por minuto por IP y un máximo de 10 por minuto
+por IP para login. El exceso devuelve 429 con \path|Retry-After|. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Si un servicio no responde o su circuito está abierto, el gateway devuelve
+503 con el tipo \path|/errores/servicio-no-disponible|, el formato
+\path|application/problem+json| y la cabecera \path|Retry-After|.
+Cuando Convocatorias responde a un \texttt{POST} de publicación con
+503 \path|/errores/broker-no-disponible|, el gateway conserva ese error.
+El 503 recibido también suma un fallo al circuito de Convocatorias,
+según la política de conteo de 5xx.
+
+La prueba inicial con RabbitMQ detenido identificó que Convocatorias tardó
+unos 4,2 s en responder 503 en la llamada directa. El gateway ya había
+agotado su plazo antes de recibir ese error. Para que el error propio del
+servicio llegue a tiempo, Convocatorias usa un plazo de 2 s al abrir la
+conexión con RabbitMQ. Con los cambios del gateway y de Convocatorias, el
+equipo observó que el cliente recibió \texttt{broker-no-disponible} y
+que la convocatoria siguió en borrador. Al detener Notificaciones,
+observó \texttt{servicio-no-disponible} con \path|Retry-After|. Las
+evidencias están en la sección 26.
+
+Las capturas de esa ejecución demuestran los tipos de error y el estado
+del registro. La medición del tiempo hasta el 503 externo sigue
+pendiente, al igual que la verificación del plazo con los servicios
+planeados. El cumplimiento de los 3 s de RNF-07 requiere esa medición.

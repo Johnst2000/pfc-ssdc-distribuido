@@ -1,6 +1,6 @@
 \section{Registros de decisiones de arquitectura}
 
-Los registros completos están en \texttt{docs/adr/}, en Markdown. Cada uno tiene contexto, opciones consideradas, decisión y consecuencias. Aquí se resumen.
+Los registros completos están en \texttt{docs/adr/}, en Markdown. Cada uno tiene contexto, opciones consideradas, decisión y consecuencias. Aquí se resumen los de la primera entrega, ADR-001 y ADR-002. Los ADR-003 a ADR-005, de la segunda entrega, se resumen en la sección de ADR de la segunda entrega.
 
 \subsection{ADR-001: estilo de arquitectura}
 
@@ -18,31 +18,4 @@ Los registros completos están en \texttt{docs/adr/}, en Markdown. Cada uno tien
   \item[Decisión] HTTP síncrono con tiempo máximo de espera para consultas y para el aviso del esqueleto actual. Cola de mensajes para los avisos de los servicios que se agreguen en E2, sin implementarla en E1.
   \item[Razón] Solo HTTP está implementado y probado en el esqueleto, y cuando \texttt{notificaciones} cae, \texttt{convocatorias} informa \emph{pendiente}, lo que cubre RNF-07 solo en parte. Los consumidores de la cola todavía no existen.
   \item[Consecuencia] Un aviso pendiente no se reenvía mientras no exista la cola, y la llamada síncrona retiene al emisor hasta 2 segundos.
-\end{description}
-
-\subsection{ADR-003: descomposición en servicios y datos por servicio}
-
-\begin{description}[leftmargin=!,labelwidth=3.6cm,style=nextline]
-  \item[Opciones] Servicios Spring Boot cortados por capacidad de negocio con una base por servicio, o con una base compartida.
-  \item[Decisión] Ocho servicios contando el gateway, escritos en Java 25 con Spring Boot 4.1.3. Los que guardan datos tienen su propia base PostgreSQL. \texttt{identidad} es un servicio aparte y emite el JWT.
-  \item[Razón] Con \texttt{identidad} fuera del gateway, la clave privada del JWT no queda en el componente que ven los clientes (RNF-02). \texttt{auditoria} guarda en un solo lugar los cinco datos de RNF-04. Una base por servicio, con migraciones de Flyway y \texttt{ddl-auto=validate}, acota el cambio de esquema a una base (R4).
-  \item[Consecuencia] El diseño completo son 14 contenedores frente a 2 del monolito, cada servicio es una JVM propia (el consumo de memoria no se midió) y hacen falta pruebas de contrato contra \texttt{api/openapi.yaml}.
-\end{description}
-
-\subsection{ADR-004: resiliencia en el gateway y entrega de eventos}
-
-\begin{description}[leftmargin=!,labelwidth=3.6cm,style=nextline]
-  \item[Opciones] Resiliencia en el gateway con entrega fiable de eventos en el broker, resiliencia en cada servicio, o una malla de servicios con proxies auxiliares.
-  \item[Decisión] El gateway aplica a todas las rutas un plazo de 3 s por solicitud con los reintentos dentro, hasta 2 reintentos solo en \texttt{GET}, un circuit breaker por servicio destino y un límite de solicitudes. Los avisos van por RabbitMQ como mensajes persistentes, con confirmación del broker, tres intentos del consumidor y cola de fallidos.
-  \item[Razón] El plazo de 3 s es el máximo de RNF-07; si fuera por intento, el 503 podría tardar unos 9 s. Los \texttt{POST} no se reintentan para no ejecutar una orden dos veces. La cola evita que un aviso se pierda si \texttt{notificaciones} cae (R2). Los valores son de diseño; la prueba de RNF-07 de la sección 06 comprueba el plazo de 3 s y la respuesta 503.
-  \item[Consecuencia] El gateway es una sola instancia y los reintentos ayudan poco con servicios lentos. El circuito abierto rechaza solicitudes válidas durante 15 s, y \texttt{notificaciones}, sin base de datos, puede duplicar un aviso tras reiniciarse. Las llamadas directas entre servicios, que en E2 no existen, tendrán que aplicar el mismo plazo.
-\end{description}
-
-\subsection{ADR-005: contenerización con Docker Compose y una base por servicio}
-
-\begin{description}[leftmargin=!,labelwidth=3.6cm,style=nextline]
-  \item[Opciones] Docker Compose con un solo archivo en la raíz, Kubernetes en local, o servicios instalados en cada equipo sin contenedores. Para las bases, una instancia de PostgreSQL por servicio o una compartida con una base por servicio.
-  \item[Decisión] Docker Compose con una instancia de PostgreSQL 16 por servicio que guarda datos. Una sola red, volúmenes propios, orden de arranque con \emph{healthchecks}, valores en un \texttt{.env} fuera del repositorio y esquemas creados con migraciones de Flyway y \texttt{ddl-auto=validate}.
-  \item[Razón] Cada integrante y quien clone el repositorio repiten el mismo entorno con un solo comando. Los volúmenes cumplen RNF-05, el \texttt{.env} evita secretos en el repositorio (RNF-02) y Flyway con \texttt{validate} acota R4. Kubernetes exigiría operar un clúster por equipo para siete contenedores.
-  \item[Consecuencia] Siete contenedores, cuatro de ellos JVM, con un consumo de memoria que no se midió. El gateway es una sola instancia y los servicios no se reinician solos. Los tags de RabbitMQ y de Maven no fijan versión menor.
 \end{description}

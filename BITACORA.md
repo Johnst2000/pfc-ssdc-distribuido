@@ -392,3 +392,25 @@ Registro de las sesiones de trabajo del equipo (fecha, integrantes presentes, de
 - Se usó Codex para revisar el contrato y preparar los cambios y las pruebas.
 
 **Commit:** `22d0a21` (Corrige los errores 503 y el disyuntor del gateway).
+
+## 4 de diciembre de 2026 — C4 nivel 3, secciones 16, 18 y 25 y alineación del contrato
+
+**Registrado por:** Eduardo Reinoso Vélez
+**Presentes:** Eduardo Reinoso Vélez
+
+**Trabajo realizado**
+
+- Se dibuja a mano el bosquejo de la descomposición en servicios y se guarda en `evidencias/bosquejo-descomposicion-2026-12-04.jpg`. A partir de él se arma el C4 nivel 3 en tres hojas de draw.io (`docs/diagramas/c4-nivel3-componentes.drawio`) y se exportan tres PNG. La primera hoja usa las clases del código de E2; las otras dos son diseño de postulaciones, evaluación, auditoría e IA.
+- La sección 08 suma el nivel 3 y se corrigen en ella la cifra de niveles, el nombre del evento `convocatoria.publicada` y las responsabilidades de `evaluacion`, `ia` y `postulaciones`.
+- El contrato incorpora `evaluacion`, `auditoria` e `ia` y el evento de cambio de puntaje. La descripción de `GET /api/v1/auditoria/eventos` en el OpenAPI pasa a decir que `auditoria` guarda los cinco eventos del contrato, como la sección 08.
+- Se agregan las secciones 16 (descomposición en servicios y bases de datos), 18 (contrato de la API) y 25 (resúmenes de ADR-003, ADR-004 y ADR-005, movidos desde la 11).
+- Al abrir el OpenAPI en Swagger Editor aparece una advertencia por un `enum` con valor nulo en `EntradaHistorial.estadoAnterior`. Se quita el `enum` y se listan los valores en la descripción; la captura sin advertencias queda en `evidencias/27-openapi-validado-swagger-editor.png`.
+- Se actualiza el README con la estructura real del repositorio.
+- Uso de IA: Claude (Sonnet 5.5) empleado como apoyo para estructurar el formato XML del archivo `.drawio` a partir del bosquejo dibujado a mano, dar formato en LaTeX, pulir la redacción técnica de las secciones esquematizadas por el autor y verificar la consistencia de nomenclatura entre el contrato de integración, el OpenAPI y la sección 08. Eduardo validó personalmente cada cambio compilando el documento completo con `pdflatex` sin errores, verificando el conteo de rutas y operaciones (17 y 18) directamente sobre `api/openapi.yaml`, contrastando los nombres de clases, puertos y eventos contra `src/` y el contrato, y comprobando el esquema en Swagger Editor tras corregir la advertencia en `EntradaHistorial.estadoAnterior`.
+
+**Decisiones**
+
+- Los resúmenes de los ADR de E2 salen de la sección 11 y van a la 25, para que la 11 conserve solo los de la primera entrega.
+- La ruta `GET /api/v1/auth/public-key` sigue fuera del OpenAPI, porque no es parte de la API que se expone al cliente.
+
+**Commits:** `2d33921`, `214f90d`, `b9628a9`, `2665752`.

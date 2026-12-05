@@ -1,7 +1,7 @@
 \section{Arquitectura base (C4)}
 \emergencystretch=3em
 
-La arquitectura se documenta con dos niveles del modelo C4. Los archivos editables de draw.io están en \texttt{docs/diagramas/}.
+La arquitectura se documenta con tres niveles del modelo C4. Los archivos editables de draw.io están en \texttt{docs/diagramas/}.
 
 \subsection{Nivel 1: contexto}
 
@@ -35,13 +35,37 @@ La prueba de concepto de E2 implementa el gateway, \texttt{identidad}, \texttt{c
 \midrule
 \texttt{gateway} (8000) & E2 & Único punto de entrada. Verifica el JWT, aplica el control por rol, enruta a cada servicio y aplica timeout, circuit breaker y límite de solicitudes. \\
 \texttt{identidad} (8001) & E2 & Login, refresh y firma del JWT con RS256. Guarda usuarios y refresh tokens en \texttt{db-identidad}. \\
-\texttt{convocatorias} (8002) & E2 & Lista y publica convocatorias (\texttt{db-convocatorias}). Al publicar, deja el evento \texttt{ConvocatoriaPublicada} en RabbitMQ. \\
+\texttt{convocatorias} (8002) & E2 & Lista y publica convocatorias (\texttt{db-convocatorias}). Al publicar, deja el evento \texttt{convocatoria.publicada} en RabbitMQ. \\
 \texttt{notificaciones} (8003) & E2 & Consume los eventos de la cola, los guarda en memoria y los lista. Planeado: envío del correo de cambio de estado. \\
-\texttt{postulaciones} (8004) & planeado & Prepostulación, expediente en PDF (Supabase Storage) y estado de la postulación. Consulta a \texttt{convocatorias}. \\
-\texttt{evaluacion} (8005) & planeado & Matriz de méritos, ranking, entrevistas y clases demostrativas. Consulta a \texttt{postulaciones}. \\
+\texttt{postulaciones} (8004) & planeado & Postulación con su hoja de vida en PDF (Supabase Storage), estado e historial de estados. Consulta a \texttt{convocatorias}. \\
+\texttt{evaluacion} (8005) & planeado & Matriz de méritos (puntajes por criterio, entrevista incluida), ranking e informe en PDF de cada postulación. Consulta a \texttt{postulaciones}. \\
 \texttt{auditoria} (8006) & planeado & Registro de cambios con hash SHA-256 y respaldos hacia Google Drive. Consume los eventos de la cola. \\
-\texttt{ia} (8007) & planeado & Generación asistida de textos e imágenes con proveedores externos. \\
+\texttt{ia} (8007) & planeado & Borrador de la descripción de una convocatoria con un proveedor externo de IA. \\
 RabbitMQ (5672) & E2 & Broker de mensajes con el exchange \path|ssdc.eventos| y una cola de mensajes fallidos. \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\subsection{Nivel 3: componentes}
+
+El nivel 3 abre cada contenedor en sus componentes. Cubre el gateway y los siete servicios en tres hojas: la primera tiene los cuatro que se implementan en E2 y sus componentes son las clases del código; las otras dos son diseño, porque postulaciones, evaluación, auditoría e IA todavía no tienen código, y sus componentes se derivan de los endpoints y eventos del contrato.
+
+En la primera hoja, una solicitud recorre en el gateway \texttt{RouteResolver}, \texttt{RateLimiter}, \texttt{JwtAuthenticator} y \texttt{GatewayForwarder}, con un \texttt{DestinationCircuitBreaker} por destino. \texttt{ConvocatoriaServicio} publica el evento antes de cambiar el estado, de modo que si RabbitMQ falla la convocatoria sigue sin publicar. \texttt{ConsumidorConvocatorias} confirma cada mensaje a mano y guarda en un repositorio en memoria. En \texttt{identidad}, la clave privada solo existe en \texttt{ClavesRsa}. El bosquejo a mano y cómo se llegó de él a estos diagramas se explican en la sección de descomposición en servicios y bases de datos.
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=0.93\textheight,height=0.93\textwidth,keepaspectratio,angle=90]{c4-nivel3-e2.png}
+  \caption{C4 nivel 3: componentes de gateway, identidad, convocatorias y notificaciones. En gris, las clases que existen en el código de E2.}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=0.93\textheight,height=0.93\textwidth,keepaspectratio,angle=90]{c4-nivel3-postulaciones-evaluacion.png}
+  \caption{C4 nivel 3: componentes planeados de postulaciones y evaluación.}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=0.93\textheight,height=0.93\textwidth,keepaspectratio,angle=90]{c4-nivel3-auditoria-ia.png}
+  \caption{C4 nivel 3: componentes planeados de auditoría e IA.}
+\end{figure}

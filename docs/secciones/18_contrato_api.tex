@@ -1,0 +1,45 @@
+\section{Contrato de la API}
+
+El contrato se escribió antes que el código. \path|api/openapi.yaml| describe en OpenAPI 3.0.3 la API que el gateway expone al cliente, y \path|docs/contrato-integracion.md| fija lo que los servicios comparten entre sí: puertos, variables, cabeceras y eventos. Si difieren, manda el OpenAPI. El archivo tiene 17 rutas y 18 operaciones: 7 se implementan en la prueba de concepto de E2 y 11 son diseño, y cada una lleva el campo \texttt{x-estado} con \texttt{implementado} o \texttt{planeado}. El archivo no da errores de validación y los 106 ejemplos que contiene cumplen sus esquemas.
+
+\subsection{Reglas de diseño}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Reglas del contrato}
+\begin{tabularx}{\linewidth}{@{}p{3.0cm}p{5.2cm}X@{}}
+\toprule
+\textbf{Regla} & \textbf{Qué se decidió} & \textbf{Por qué} \\
+\midrule
+Entrada única & Todo pasa por el gateway (8000). Los servicios no se publican al host. & El cliente no depende de los puertos internos y el JWT se verifica en un solo lugar. \\
+Versión en la ruta & Prefijo \path|/api/v1|. & Un cambio incompatible puede salir como \path|/api/v2| sin romper al cliente que ya existe. \\
+Autenticación & JWT RS256 en \path|Authorization: Bearer|. Solo \path|login| y \path|refresh| son públicas. & \texttt{identidad} firma con su clave privada y el gateway verifica con la pública, sin llamar a \texttt{identidad} en cada solicitud. \\
+Autorización por rol & Cada operación declara sus roles en \path|x-roles|. El gateway responde 403 si el rol no coincide. & El control de acceso queda en un solo lugar y los servicios no repiten la verificación. \\
+Identidad del usuario & El gateway descarta cualquier \path|X-Usuario-*| que traiga el cliente y escribe \path|X-Usuario-Id| y \path|X-Usuario-Rol| desde el token. & Un cliente no puede hacerse pasar por otro usuario. \\
+Errores & \path|application/problem+json| (RFC 9457) con \path|type| del estilo \path|/errores/ya-publicada|. La validación responde 422 con la lista de campo y motivo. & Todos los servicios fallan con el mismo formato y el cliente trata los errores de una sola manera. \\
+Paginación & \path|page| desde 1; \path|size| 10 por defecto y 50 como máximo. & Acota el tamaño de cada respuesta. \\
+Fechas & ISO 8601, en UTC y con sufijo \path|Z|. & Evita ambigüedad de zona horaria entre servicios. \\
+Métodos & \path|PUT| reemplaza un estado o unos puntajes; \path|POST| crea o ejecuta. El gateway reintenta solo los \path|GET| (ADR-004). & Reintentar un \path|POST| podría ejecutar la orden dos veces. \\
+Servicio aún inexistente & La operación queda como \path|planeado| y el gateway responde 503 \path|servicio-no-disponible|. & El cliente ve el mismo error que vería si el servicio estuviera caído. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Endpoints representativos}
+
+Se eligieron tres porque cada uno muestra una decisión distinta: una operación pública con límite de intentos, una operación que no puede presentarse como exitosa si el evento no sale, y una operación planeada con reglas de orden.
+
+\begin{description}[leftmargin=!,labelwidth=3.6cm,style=nextline]
+  \item[\texttt{POST /api/v1/auth/login}] Pública y implementada. Recibe \path|usuario| y \path|clave|. Responde 200 con \path|accessToken|, \path|refreshToken|, \path|tokenType| y \path|expiresIn| (900 segundos). Los errores son 401 \path|credenciales-invalidas| y 429 \path|limite-superado|, porque el gateway permite 10 intentos por minuto desde una misma IP.
+  \item[\texttt{POST /api/v1/convocatorias/\{id\}/publicar}] Implementada, para \texttt{REVISOR} y \texttt{ADMINISTRADOR}, sin cuerpo. Responde 200 con la convocatoria y \path|"evento": "publicado"|. Los errores son 404 \path|no-encontrado| y 409 \path|ya-publicada|. Si el evento no llega a RabbitMQ, la convocatoria no cambia de estado y la respuesta es 503 \path|broker-no-disponible|: no se informa como hecha una operación que no se completó.
+  \item[\texttt{PUT /api/v1/postulaciones/\{id\}/estado}] Planeada, para \texttt{EVALUADOR}. Recibe el estado nuevo y un motivo opcional de hasta 300 caracteres. Los estados se recorren en orden: \path|recibida|, \path|en_revision|, \path|llamada_a_entrevista|, \path|evaluada| y \path|enviada_a_autoridades|. Saltar o retroceder responde 409 \path|transicion-invalida|. Cada cambio queda en el historial con estado anterior, estado nuevo, fecha, responsable y motivo, y publica el evento \path|postulacion.estado-cambiado|.
+\end{description}
+
+\subsection{Por qué \texttt{GET /api/v1/auth/public-key} no está en el OpenAPI}
+
+El OpenAPI describe lo que el cliente puede llamar a través del gateway. La clave pública del JWT no es parte de esa API: la consulta solo el gateway, al arrancar, directo a \texttt{identidad} por la red interna (\path|http://identidad:8001|). La tabla de rutas del gateway del contrato la registra como interna: el gateway no la publica. Está documentada en las secciones 3 y 4 del contrato de integración, y el propio OpenAPI lo advierte en su descripción general, para que quien lea el archivo no la dé por olvidada.
+
+\subsection{Cómo se mantiene al día}
+
+Cada cambio de un valor compartido se hace primero en el contrato y se avisa al grupo antes de subirlo. Las operaciones planeadas empiezan su descripción con ``No implementado en la prueba de concepto de E2''; cuando un servicio se implemente, su \texttt{x-estado} pasa a \texttt{implementado} y la matriz de requisitos a servicios y endpoints se revisa contra el archivo.
