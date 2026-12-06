@@ -104,14 +104,14 @@ $r = Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/v1/auth/login
 $t = $r.accessToken
 ```
 
-Con token, listar y publicar la convocatoria 1 (pasa a `publicada` y se emite el evento):
+Con token, listar y publicar la convocatoria 1 (pasa a `publicada` y se emite el evento). Si ya estaba publicada, responde 409 `ya-publicada`; para repetir la prueba desde cero se usa `docker compose down -v` (ver más abajo):
 
 ```
 curl.exe -H "Authorization: Bearer $t" http://localhost:8000/api/v1/convocatorias
 curl.exe -X POST -H "Authorization: Bearer $t" http://localhost:8000/api/v1/convocatorias/1/publicar
 ```
 
-Comprobar que `notificaciones` recibió el aviso:
+Comprobar que `notificaciones` recibió el aviso. El aviso viaja por RabbitMQ y llega un instante después de publicar: si la lista sale vacía, se repite el comando al cabo de un segundo:
 
 ```
 curl.exe -H "Authorization: Bearer $t" http://localhost:8000/api/v1/notificaciones
