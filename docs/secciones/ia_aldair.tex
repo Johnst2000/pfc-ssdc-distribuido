@@ -1,0 +1,17 @@
+\subsection{Herrera Barco Humberto Aldair (Responsable de Documentación)}
+
+\paragraph{Herramienta.} Claude (Anthropic), modelo Opus 5.5, como apoyo puntual de redacción y contraste.
+
+\paragraph{Para qué se usó.} Para obtener borradores iniciales de código del servicio
+\texttt{identidad} (primero en Python y luego en Java con Spring Boot) como base de
+trabajo, apoyar la redacción de RF-11 ampliado y RF-12 a RF-14 a partir de
+CHRSweb, estructurar la matriz de trazabilidad contra \texttt{api/openapi.yaml},
+generar un primer borrador de la sección 20, localizar candidatas para tres
+referencias y asistir en la integración de las secciones de E2 en \texttt{main.tex}.
+
+\paragraph{Cómo se verificó.} Implementé, construí y ejecuté \texttt{identidad} con
+Docker en mi equipo contra PostgreSQL 16 y comprobé que el inicio de sesión devuelve
+el par de tokens. Redacté y depuré RF-12 a RF-14 contra el README y los controladores
+de CHRSweb, y validé la matriz contra el OpenAPI y el contrato. Abrí la página del
+editor de cada referencia y verifiqué manualmente autores, título, revista, año,
+volumen y DOI. Compilé el documento completo y revisé que no quedaran desbordes.
