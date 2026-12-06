@@ -52,34 +52,103 @@ biber main
 pdflatex main.tex
 pdflatex main.tex
 ```
- 
-## Cómo ejecutar el esqueleto
- 
-Requisito: Docker Desktop abierto. Para obtener el código:
- 
+
+## Cómo ejecutar el sistema (E2)
+
+Requisitos: Docker Desktop abierto (con Compose) y Git. Los comandos de prueba están escritos para Windows PowerShell; en Linux o macOS se usa `curl` en vez de `curl.exe` y una variable de shell en vez de `$t`.
+
+1. Clonar el repositorio:
+
 ```
 git clone https://github.com/Johnst2000/pfc-ssdc-distribuido.git
 cd pfc-ssdc-distribuido
 ```
- 
-Desde la raíz del repositorio:
- 
+
+2. Crear el archivo `.env` a partir de la plantilla y completar **todas** las variables con valores propios (bases de datos, RabbitMQ y el usuario administrador `ADMIN_USUARIO` / `ADMIN_CLAVE`). El `.env` está en `.gitignore` y no se sube:
+
 ```
-docker compose up --build
+Copy-Item .env.example .env
 ```
- 
-Se levantan dos servicios que se comunican por HTTP: `convocatorias` (puerto 8081) y `notificaciones` (puerto 8082). Las pruebas paso a paso están en [`src/README.md`](src/README.md).
- 
+
+3. Construir y levantar todo (la primera vez compila las imágenes y tarda unos minutos):
+
+```
+docker compose up --build -d
+docker compose ps -a
+```
+
+Se levantan ocho contenedores. Siete quedan en estado `healthy` y `rabbitmq-init` termina con código 0 después de crear el exchange y las colas.
+
+| Contenedor | Función | Puerto en el equipo |
+|---|---|---|
+| `ssdc-gateway` | API Gateway, único punto de entrada | 8000 |
+| `ssdc-identidad` | Login y emisión de tokens JWT | solo red interna (8001) |
+| `ssdc-convocatorias` | Convocatorias y publicación de eventos | solo red interna (8002) |
+| `ssdc-notificaciones` | Consume eventos y lista avisos | solo red interna (8003) |
+| `ssdc-db-identidad`, `ssdc-db-convocatorias` | PostgreSQL 16, una por servicio | solo red interna |
+| `ssdc-rabbitmq` | Broker de mensajes | panel en `127.0.0.1:15672` |
+| `ssdc-rabbitmq-init` | Carga exchange, colas y DLQ y termina | ninguno |
+
+### Probar el sistema por el gateway
+
+Sin token, la solicitud se rechaza (401 `application/problem+json`, error `no-autenticado`):
+
+```
+curl.exe -i http://localhost:8000/api/v1/convocatorias
+```
+
+Iniciar sesión con el usuario del `.env` y guardar el token:
+
+```
+$r = Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/v1/auth/login -ContentType "application/json" -Body '{"usuario":"TU_ADMIN_USUARIO","clave":"TU_ADMIN_CLAVE"}'
+$t = $r.accessToken
+```
+
+Con token, listar y publicar la convocatoria 1 (pasa a `publicada` y se emite el evento):
+
+```
+curl.exe -H "Authorization: Bearer $t" http://localhost:8000/api/v1/convocatorias
+curl.exe -X POST -H "Authorization: Bearer $t" http://localhost:8000/api/v1/convocatorias/1/publicar
+```
+
+Comprobar que `notificaciones` recibió el aviso:
+
+```
+curl.exe -H "Authorization: Bearer $t" http://localhost:8000/api/v1/notificaciones
+```
+
+Servicio caído: detener `notificaciones` y repetir la consulta. El gateway responde 503 con el error `servicio-no-disponible`. Luego se vuelve a levantar:
+
+```
+docker stop ssdc-notificaciones
+curl.exe -i -H "Authorization: Bearer $t" http://localhost:8000/api/v1/notificaciones
+docker start ssdc-notificaciones
+```
+
+### Detener
+
+```
+docker compose down        # conserva los datos
+docker compose down -v     # borra los volúmenes; las convocatorias vuelven a `borrador`
+```
+
+Los avisos de `notificaciones` están en memoria y se pierden al reiniciar ese servicio. Las pruebas unitarias de `convocatorias` y `notificaciones` se ejecutan con `mvn test` dentro de `src/<servicio>` (requiere JDK 25 y Maven). El contrato `api/openapi.yaml` se valida pegándolo en <https://editor.swagger.io>. Lo que se probó y lo que no está en la sección 26 del documento.
+
 ## Video
- 
-Video de la entrega TA-PFC-E1 (5 a 7 minutos, los cuatro integrantes): https://youtu.be/Z0cmPRDRGAY
- 
+
+**TA-PFC-E2** (5 a 7 minutos, los cuatro integrantes, con la prueba de concepto desde `docker compose up`):
+
+**ENLACE PENDIENTE: lo coloca aquí el último integrante en terminar su parte, antes del cierre del 5 de diciembre de 2026, 23:59.**
+
+Entrega anterior, TA-PFC-E1: https://youtu.be/Z0cmPRDRGAY
+
 ## Evidencias
- 
+
 - Entrevistas (audio): `evidencias/Decano.m4a`, `evidencias/Coordinadora p1.m4a`, `evidencias/Coordinadora p2.m4a`
-- Sesiones de diseño y bosquejo: `evidencias/`
-- Capturas del esqueleto en ejecución: `evidencias/01-servicios-en-marcha.png`, `02-comunicacion-entre-servicios.png`, `03-tolerancia-a-fallos.png`
+- Sesiones de diseño y bosquejos (fotografías): `evidencias/sesion-diseno-1-bosquejo-2026-11-21.jpeg`, `evidencias/sesion-diseno-2-c4-nivel2-2026-11-21.jpeg`, `evidencias/bosquejo-arquitectura-1-2026-11-20.jpg`, `evidencias/bosquejo-descomposicion-2026-12-04.jpg`
+- Capturas de E1 (esqueleto): `evidencias/01-` a `03-`
+- Capturas de E2: `evidencias/04-` a `27-`: compose saludable, RabbitMQ, pruebas de cada servicio, pruebas de extremo a extremo por el gateway (401 sin token, login, llamada con token, 503) y validación del `openapi.yaml` en Swagger Editor
+
 ## Seguridad
- 
-Este repositorio no contiene contraseñas, tokens, claves ni datos personales. La configuración sensible se entrega por variables de entorno.
- 
+
+Este repositorio no contiene contraseñas, tokens, claves ni datos personales. La configuración sensible se entrega por variables de entorno en un `.env` que no se sube; `.env.example` solo tiene los nombres.
