@@ -138,7 +138,7 @@ Los avisos de `notificaciones` están en memoria y se pierden al reiniciar ese s
 
 **TA-PFC-E2** (5 a 7 minutos, los cuatro integrantes, con la prueba de concepto desde `docker compose up`):
 
-**ENLACE PENDIENTE: lo coloca aquí el último integrante en terminar su parte, antes del cierre del 5 de diciembre de 2026, 23:59.**
+[Ver el video de la Entrega 2 en YouTube](https://youtu.be/fLtvLCwcyQw)
 
 Entrega anterior, TA-PFC-E1: https://youtu.be/Z0cmPRDRGAY
 
