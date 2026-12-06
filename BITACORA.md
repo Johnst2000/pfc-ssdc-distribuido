@@ -343,7 +343,7 @@ Registro de las sesiones de trabajo del equipo (fecha, integrantes presentes, de
 - Agregué al compose RabbitMQ, la base db-convocatorias y el contenedor `rabbitmq-init`, que carga las definiciones por la API del panel (`e5115ff`).
 - Hoy publiqué el panel de RabbitMQ solo en 127.0.0.1:15672, como pidió Eduardo, y le agregué reintentos a `rabbitmq-init` (`b11a6ce`).
 - Probé el compose en mi equipo con `docker compose up --build`. RabbitMQ y la base quedan healthy, `rabbitmq-init` termina con código 0 y el panel muestra las dos colas. Repetí `docker compose up` y volvió a terminar con 0. Capturas en `evidencias/04`, `05` y `06`.
-- Uso de IA: Claude (Sonnet 5.5) me guió para que pueda prepara definitions.json,  docker-compose y .env.example, y me corrigió en los comandos de Docker y Git. Yo adapté los nombres al contrato de Eduardo, probé el compose en mi equipo (healthchecks, código 0 de rabbitmq-init, colas en el panel, repetición del up) y corregí los errores que aparecieron.
+- Uso de IA: Claude (Sonnet 5.5) me guió para que pueda prepara definitions.json, docker-compose y .env.example, y me corrigió en los comandos de Docker y Git. Yo adapté los nombres al contrato de Eduardo, probé el compose en mi equipo (healthchecks, código 0 de rabbitmq-init, colas en el panel, repetición del up) y corregí los errores que aparecieron.
 
 **Problemas resueltos**
 
@@ -414,3 +414,33 @@ Registro de las sesiones de trabajo del equipo (fecha, integrantes presentes, de
 - La ruta `GET /api/v1/auth/public-key` sigue fuera del OpenAPI, porque no es parte de la API que se expone al cliente.
 
 **Commits:** `2d33921`, `214f90d`, `b9628a9`, `2665752`.
+
+## 4 de diciembre de 2026 — Requisitos de E2 e integración del documento
+
+**Registrado por:** Aldair Herrera Barco
+**Presentes:** Aldair Herrera Barco
+
+**Trabajo realizado**
+
+- Se amplía RF-11 y se agregan RF-12 a RF-14 en una tabla aparte, con su fuente en CHRSweb (commit `86a238b`). RF-14 respalda `convocatorias` y `notificaciones`.
+- Se corrige el cronograma: E2 en la semana 6.
+- Se integran en `main.tex` las secciones de E2 con `\IfFileExists`, numeradas como su archivo; portada en versión 2.0; la sección 14 de E1 pasa a un anexo. Decisión acordada con Eduardo.
+- Uso de IA: Claude (Opus 5.5) para corregit la redacción de los requisitos nuevos e integrar `main.tex`.
+
+**Commits:** `59cf3a3`, `59dd3f3`, `bdf889f`, `58279db`.
+
+## 5 de diciembre de 2026 — Matriz, seguridad, referencias y cierre del documento
+
+**Registrado por:** Aldair Herrera Barco
+**Presentes:** Aldair Herrera Barco
+
+**Trabajo realizado**
+
+- Se agrega la matriz de trazabilidad (sección 23): RF-01 a RF-14 y RNF-01 a RNF-07 con su servicio y su operación del OpenAPI o evento, y la comprobación inversa servicio → requisitos. RF-10 queda atendido en parte.
+- Se agrega la sección 20 (seguridad entre servicios), basada en `identidad` y en la sección 17.
+- Se agregan tres referencias de revista con DOI (2022, 2023 y 2025), verificadas en la página de cada editorial; el total sube a 13.
+- Se eliminan los desbordes del documento (de 6 a 0) y se recompila `main.pdf`.
+- Se prepara el PDF de una página para el SGA.
+- Uso de IA: Claude (Opus 5.5) para la matriz, el borrador de la sección 20 y la corrección de los desbordes.
+
+**Commits:** `3b94fb6`, `1cb5deb`, `c1dfc12`, `8bff866`.
